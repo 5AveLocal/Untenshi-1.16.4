@@ -522,7 +522,8 @@ class signalsign extends SignAction {
                 case "interlock":
                     if (s2.length == 3 && s2[2].equals("del")) {
                         opt.setDescription("delete last and previous interlock occupations for train");
-                    } else if (s2.length == 3 && parseInt(s2[2]) > 0) {
+                    } else if (s2.length == 3) {
+                        parseInt(s2[2]);
                         opt.setDescription("set interlocking path for train with priority");
                     } else if (s2.length == 2) {
                         opt.setDescription("set interlocking path for train");
