@@ -271,6 +271,7 @@ class motion {
                 if (lv2 != null) {
                     furthestoccupied = getRsOccupied(lv2, oldposlist, furthestoccupied);
                     furthestoccupied = getIlPosOccupied(lv2, oldposlist, furthestoccupied);
+                    // FIXME: Priority system is too harsh
                     if (isNotPriority(lv, lv2, searchstart, oldposlist)) return;
                 }
             }
@@ -386,19 +387,21 @@ class motion {
         // Fighting with other's unoccupied interlocking route
         Location[] il2poslist = lv2.getIlposlist();
         if (il2poslist != null) {
-            int blocked = getIlBlocked(searchstart, oldposlist, il2poslist);
-            if (blocked != -1) {
+            int[] blocked = getIlBlocked(searchstart, oldposlist, il2poslist);
+            int thisblocked = blocked[0];
+            int otherblocked = blocked[1];
+            if (thisblocked != -1) {
                 // Sign closer to this train
                 int firstsign = 0;
-                for (int i = 0; i <= blocked; i++) {
+                for (int i = 0; i <= thisblocked; i++) {
                     if (isLocOfSign(oldposlist[i])) {
                         firstsign = i;
                         break;
                     }
                 }
                 // Sign closer to part being blocked
-                int lastsign = blocked;
-                for (int i = blocked; i >= 0; i--) {
+                int lastsign = thisblocked;
+                for (int i = thisblocked; i >= 0; i--) {
                     lastsign = i;
                     // If sign is found
                     if (isLocOfSign(oldposlist[i])) {
@@ -408,7 +411,11 @@ class motion {
                 // firstsign == lastsign means the front sign of train is last before blocked section
                 // Check priority
                 // Is first priority? If yes then continue, if no then wait
-                return firstsign == lastsign && lv.getIlenterqueuetime() > lv2.getIlenterqueuetime() && lv.getIlpriority() <= lv2.getIlpriority();
+                boolean further = thisblocked > otherblocked;
+                boolean samesign = firstsign == lastsign;
+                boolean queuetimelate = lv.getIlenterqueuetime() > lv2.getIlenterqueuetime();
+                boolean prioritylow = lv.getIlpriority() <= lv2.getIlpriority();
+                return further && samesign && queuetimelate && prioritylow;
             }
         }
         return false;
@@ -467,16 +474,17 @@ class motion {
         return searchstart;
     }
 
-    private static int getIlBlocked(int searchstart, Location[] oldposlist, Location[] il2poslist) {
+    private static int[] getIlBlocked(int searchstart, Location[] oldposlist, Location[] il2poslist) {
         // Find location for start of blocked section, -1 means none
-        int blocked = -1;
+        int[] blocked = {-1, -1};
         // Find blocked signal
-        for (int i = searchstart; i < oldposlist.length && blocked == -1; i++) {
+        for (int i = searchstart; i < oldposlist.length && blocked[0] == -1; i++) {
             // Check for each location
             for (int j = 0; j < il2poslist.length - 1; j++) {
                 // Occupied by interlocking list
                 if (oldposlist[i].equals(il2poslist[j])) {
-                    blocked = i;
+                    blocked[0] = i;
+                    blocked[1] = j;
                     break;
                 }
             }

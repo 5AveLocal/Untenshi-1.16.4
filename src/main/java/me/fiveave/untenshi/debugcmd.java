@@ -65,16 +65,18 @@ class debugcmd implements CommandExecutor, TabCompleter {
                 lv.setLastsisign(loc3);
                 break;
             case "singlepsp":
+                lv.setSinglepsp(Integer.parseInt(args[3]));
+                break;
+            case "singlepsign":
                 Location loc6 = new Location(lv.getSavedworld(), Double.parseDouble(args[3]), Double.parseDouble(args[4]), Double.parseDouble(args[5]));
                 lv.setSinglepsign(loc6);
                 break;
-            case "singlepsign":
-                lv.setSinglepsp(Integer.parseInt(args[3]));
+            case "ilpriority":
+                lv.setIlpriority(Integer.parseInt(args[3]));
                 break;
             case "rsposlist":
             case "ilposlist":
             case "ilposoccupied":
-            case "ilpriority":
             case "ilenterqueuetime":
             case "ld":
                 generalMsg(sender, ChatColor.YELLOW, "Option is not available yet.");
