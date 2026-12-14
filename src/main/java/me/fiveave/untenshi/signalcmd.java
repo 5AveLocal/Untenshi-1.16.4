@@ -93,7 +93,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                             }
                         }
                         // Get ilposlist
-                        Location[] il2poslist = lv2.getIlposoccupied();
+                        Location[] il2poslist = lv2.getIlposlist();
                         if (il2poslist != null) {
                             for (Location loc2 : il2poslist) {
                                 if (loc1.equals(loc2)) {
@@ -168,8 +168,8 @@ class signalcmd implements CommandExecutor, TabCompleter {
                                     updateSignalsIfChanged(loc, "set " + args[4] + " " + args[5]);
                                     generalMsg(sender, ChatColor.RESET, getLang("signal_signchange") + " (" + args[4] + " " + args[5] + ")");
                                 }
-                                break;
                             }
+                            break;
                         case "getilclear":
                         case "getilclearlossy":
                             Chest refchest = getChestFromLoc(getFullLoc(inputpos, loc));

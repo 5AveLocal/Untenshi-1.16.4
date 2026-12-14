@@ -33,6 +33,10 @@ class signalsign extends SignAction {
 
     private static final HashMap<String, SignalOrderPtnResult> signalorderptnmap = new HashMap<>();
 
+    static void clearSignalOrderPtnMap() {
+        signalorderptnmap.clear();
+    }
+
     static void resetSignals(Location[] locs) {
         try {
             // Get resettable signs
@@ -173,8 +177,8 @@ class signalsign extends SignAction {
             }
         }
         // Get if signalorder uses single braking pattern
-        boolean usesignlepattern = signalorder.dataconfig.getBoolean("signal." + lv.getSignalorderptn() + ".usesinglepattern");
-        retval = new SignalOrderPtnResult(halfptnlen, ptnsisi, ptnsisp, usesignlepattern);
+        boolean usesinglepattern = signalorder.dataconfig.getBoolean("signal." + lv.getSignalorderptn() + ".usesinglepattern");
+        retval = new SignalOrderPtnResult(halfptnlen, ptnsisi, ptnsisp, usesinglepattern);
         signalorderptnmap.put(lv.getSignalorderptn(), retval);
         return retval;
     }

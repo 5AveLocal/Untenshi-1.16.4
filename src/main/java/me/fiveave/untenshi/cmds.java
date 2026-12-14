@@ -345,7 +345,9 @@ class cmds implements CommandExecutor, TabCompleter {
                         langdata = new absyaml(plugin, "lang_" + plugin.getConfig().getString("lang") + ".yml");
                         main.cacheConfigValues();
                         signcache.clearCaches();
+                        signalsign.clearSignalOrderPtnMap();
                         generalMsg(sender, ChatColor.YELLOW, getLang("reloaded"));
+
                         break;
                     default:
                         generalMsg(sender, ChatColor.YELLOW, getLang("cmdnotexist"));

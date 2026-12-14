@@ -57,7 +57,7 @@ class ato {
             Location cartactualpos = getDriverseatActualPos(lv);
             // Add vector for stop position offset
             Vector cartoffsetvector = getCartOffsetVector(lv, cartactualpos);
-            double atodist = distFormula(actualAtoRefPos, result.headLoc.add(cartoffsetvector));
+            double atodist = distFormula(actualAtoRefPos, result.headLoc.clone().add(cartoffsetvector));
             double atodistdiff = atodist - reqatodist;
             double reqsinglepdist;
             double reqsidist;

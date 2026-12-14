@@ -338,7 +338,6 @@ class debugcmd implements CommandExecutor, TabCompleter {
         try {
             if (args.length >= 3) {
                 if (sender instanceof Player && checkPerm((Player) sender, "uts.debug")) {
-                    noPerm(sender);
                     return true;
                 }
                 utsvehicle lv = null;

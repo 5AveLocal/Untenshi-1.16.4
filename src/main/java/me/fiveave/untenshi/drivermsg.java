@@ -33,26 +33,28 @@ class drivermsg extends SignAction {
             String l3 = cartevent.getLine(2);
             String l4 = cartevent.getLine(3);
             utsvehicle lv = vehicle.get(mg);
-            utsdriver ld = lv.getLd();
-            // Only if train has driver
-            if (ld != null) {
-                Player p = ld.getP();
-                Location eventloc = cartevent.getLocation();
-                Location loc = getFullLoc(l4, eventloc);
-                Block b = cartevent.getWorld().getBlockAt(loc);
-                if (b.getState() instanceof CommandBlock) {
-                    CommandBlock cb = (CommandBlock) b.getState();
-                    String s = cb.getCommand();
-                    switch (l3.toLowerCase()) {
-                        case "chatcolor":
-                            p.sendMessage(UTS_HEAD + ChatColor.translateAlternateColorCodes('&', s));
-                            break;
-                        case "json":
-                            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "tellraw " + p.getName() + " [{\"text\":\"" + UTS_HEAD + "\"}," + s + "]");
-                            break;
-                        default:
-                            signImproper(eventloc, ld);
-                            break;
+            if (lv != null) {
+                utsdriver ld = lv.getLd();
+                // Only if train has driver
+                if (ld != null) {
+                    Player p = ld.getP();
+                    Location eventloc = cartevent.getLocation();
+                    Location loc = getFullLoc(l4, eventloc);
+                    Block b = cartevent.getWorld().getBlockAt(loc);
+                    if (b.getState() instanceof CommandBlock) {
+                        CommandBlock cb = (CommandBlock) b.getState();
+                        String s = cb.getCommand();
+                        switch (l3.toLowerCase()) {
+                            case "chatcolor":
+                                p.sendMessage(UTS_HEAD + ChatColor.translateAlternateColorCodes('&', s));
+                                break;
+                            case "json":
+                                Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "tellraw " + p.getName() + " [{\"text\":\"" + UTS_HEAD + "\"}," + s + "]");
+                                break;
+                            default:
+                                signImproper(eventloc, ld);
+                                break;
+                        }
                     }
                 }
             }
