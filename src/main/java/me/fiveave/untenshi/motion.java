@@ -271,7 +271,6 @@ class motion {
                 if (lv2 != null) {
                     furthestoccupied = getRsOccupied(lv2, oldposlist, furthestoccupied);
                     furthestoccupied = getIlPosOccupied(lv2, oldposlist, furthestoccupied);
-                    // FIXME: Priority system is too harsh
                     if (isNotPriority(lv, lv2, searchstart, oldposlist)) return;
                 }
             }
