@@ -250,7 +250,7 @@ class signalsign extends SignAction {
                 if (is != null) {
                     mat = is.getItemMeta();
                     if (mat != null) {
-                        found = isIlClear(mat, loc, false);
+                        found = isIlClear(lv, mat, loc, false);
                         if (found) {
                             String tagname = tagprefix + itemno;
                             // Check for duplicated tags and time (prevent two trains occupying same path)

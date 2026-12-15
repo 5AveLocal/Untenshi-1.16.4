@@ -43,7 +43,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
         }
     }
 
-    static boolean isIlClear(ItemMeta mat, Location loc, boolean lossy) {
+    static boolean isIlClear(utsvehicle lv, ItemMeta mat, Location loc, boolean lossy) {
         if (mat instanceof BookMeta) {
             BookMeta bk = (BookMeta) mat;
             int pgcount = bk.getPageCount();
@@ -55,7 +55,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                 if (trysplitstr[0].equals("try")) {
                     Location fullloc2 = getFullLoc(trysplitstr[2], loc);
                     Chest refchest2 = getChestFromLoc(fullloc2);
-                    boolean isclear = tryItemIsIlClear(refchest2, loc, lossy, true);
+                    boolean isclear = tryItemIsIlClear(lv, refchest2, loc, lossy, true);
                     if (!isclear) {
                         return false;
                     }
@@ -64,7 +64,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                 }
                 Location loc1 = getFullLoc(str, loc);
                 for (MinecartGroup mg2 : vehicle.keySet()) {
-                    if (vehicle.get(mg2) != null) {
+                    if ((lv == null || !mg2.equals(lv.getTrain())) && vehicle.get(mg2) != null) {
                         utsvehicle lv2 = vehicle.get(mg2);
                         // Get rsposlist (if not lossy)
                         if (!lossy) {
@@ -92,15 +92,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                                 }
                             }
                         }
-                        // Get ilposlist
-                        Location[] il2poslist = lv2.getIlposlist();
-                        if (il2poslist != null) {
-                            for (Location loc2 : il2poslist) {
-                                if (loc1.equals(loc2)) {
-                                    return false;
-                                }
-                            }
-                        }
+                        // Deleted get ilposlist because found to be useless
                     }
                 }
             }
@@ -108,7 +100,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private static boolean tryItemIsIlClear(Chest refchest, Location loc, boolean lossy, boolean findone) {
+    private static boolean tryItemIsIlClear(utsvehicle lv, Chest refchest, Location loc, boolean lossy, boolean findone) {
         boolean isclear = false;
         if (refchest != null) {
             for (int itemno = 0; itemno < 27; itemno++) {
@@ -116,7 +108,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                 if (is != null) {
                     ItemMeta mat = is.getItemMeta();
                     if (mat != null) {
-                        isclear = isIlClear(mat, loc, lossy);
+                        isclear = isIlClear(lv, mat, loc, lossy);
                         // If one of them is clear then result is clear (findone = true)
                         if (isclear && findone) {
                             return true;
@@ -174,7 +166,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                         case "getilclearlossy":
                             Chest refchest = getChestFromLoc(getFullLoc(inputpos, loc));
                             boolean lossy = args[3].equals("getilclearlossy");
-                            boolean isclear = tryItemIsIlClear(refchest, loc, lossy, false);
+                            boolean isclear = tryItemIsIlClear(null, refchest, loc, lossy, false);
                             Block blk = ((BlockCommandSender) sender).getBlock();
                             if (isclear) {
                                 Bukkit.dispatchCommand(sender, String.format("data modify block %s %s %s SuccessCount set value 15", blk.getX(), blk.getY(), blk.getZ()));
