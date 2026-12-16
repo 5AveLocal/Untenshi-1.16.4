@@ -258,7 +258,7 @@ class motion {
         // Condition checking part
         // Check conditions to change signal
         int furthestoccupied = oldposlist.length - 1;
-        /* Prevent front train being blocked due to train at back due to lack of ilposoccupied
+        /* Prevent front train being blocked due to train at back due to lack of iloccupied
            Ignore blocked status until first signal is found,
            no worries for direct collision as if rs exists, train will be blocked;
            if rs does not exist (by interlock del), there must be another location */
@@ -306,9 +306,16 @@ class motion {
                 // settable: Sign to be set
                 Location oldsignloc = oldposlist[signno];
                 // Not update signal if in rsposlist already
-                if (locInList(oldsignloc, rslist)) {
-                    continue;
+                boolean tonext = false;
+                if (rslist != null) {
+                    for (Location rs : rslist) {
+                        if (rs.equals(oldsignloc)) {
+                            tonext = true;
+                            break;
+                        }
+                    }
                 }
+                if (tonext) continue;
                 Sign settable = getSignFromLoc(oldsignloc);
                 if (settable != null) {
                     try {
@@ -375,43 +382,39 @@ class motion {
     }
 
     private static boolean isNotPriority(utsvehicle lv, utsvehicle lv2, int searchstart, Location[] oldposlist) {
-        int blocked = getIlBlocked(searchstart, oldposlist, lv2);
-        if (blocked == -1) {
-            return false;
-        }
-        Location blockedloc = oldposlist[blocked];
-        // Check who already owns the location (not in ilposlist)
-        boolean thisclaim = locInList(blockedloc, lv.getIlposoccupied()) || locInList(blockedloc, lv.getRsposlist());
-        boolean otherclaim = locInList(blockedloc, lv2.getIlposoccupied()) || locInList(blockedloc, lv2.getRsposlist());
-        // Who owns the location? Return if already owned
-        if (thisclaim) {
-            return false;
-        }
-        if (otherclaim) {
-            return true;
-        }
-        // Neither claimed then continue comparing
-        int p1 = lv.getIlpriority();
-        int p2 = lv2.getIlpriority();
-        if (p1 != p2) {
-            return p1 < p2;
-        }
-        long q1 = lv.getIlenterqueuetime();
-        long q2 = lv2.getIlenterqueuetime();
-        if (q1 != q2) {
-            return q1 > q2;
-        }
-        // Backup just in case
-        return false;
-    }
-
-    private static boolean locInList(Location loc, Location[] list) {
-        if (loc == null || list == null) {
-            return false;
-        }
-        for (Location l : list) {
-            if (loc.equals(l)) {
-                return true;
+        // Check for priority
+        // Fighting with other's unoccupied interlocking route
+        Location[] il2poslist = lv2.getIlposlist();
+        if (il2poslist != null) {
+            int[] blocked = getIlBlocked(searchstart, oldposlist, il2poslist);
+            int thisblocked = blocked[0];
+            int otherblocked = blocked[1];
+            if (thisblocked != -1) {
+                // Sign closer to this train
+                int firstsign = 0;
+                for (int i = 0; i <= thisblocked; i++) {
+                    if (isLocOfSign(oldposlist[i])) {
+                        firstsign = i;
+                        break;
+                    }
+                }
+                // Sign closer to part being blocked
+                int lastsign = thisblocked;
+                for (int i = thisblocked; i >= 0; i--) {
+                    lastsign = i;
+                    // If sign is found
+                    if (isLocOfSign(oldposlist[i])) {
+                        break;
+                    }
+                }
+                // firstsign == lastsign means the front sign of train is last before blocked section
+                // Check priority
+                // Is first priority? If yes then continue, if no then wait
+                boolean further = thisblocked > otherblocked;
+                boolean samesign = firstsign == lastsign;
+                boolean queuetimelate = lv.getIlenterqueuetime() > lv2.getIlenterqueuetime();
+                boolean prioritylow = lv.getIlpriority() <= lv2.getIlpriority();
+                return further && samesign && queuetimelate && prioritylow;
             }
         }
         return false;
@@ -470,15 +473,22 @@ class motion {
         return searchstart;
     }
 
-    private static int getIlBlocked(int searchstart, Location[] oldposlist, utsvehicle lv2) {
-        Location[] otherRoute = lv2.getIlposlist();
-        if (otherRoute == null) return -1;
-        for (int i = searchstart; i < oldposlist.length; i++) {
-            if (locInList(oldposlist[i], otherRoute)) {
-                return i;
+    private static int[] getIlBlocked(int searchstart, Location[] oldposlist, Location[] il2poslist) {
+        // Find location for start of blocked section, -1 means none
+        int[] blocked = {-1, -1};
+        // Find blocked signal
+        for (int i = searchstart; i < oldposlist.length && blocked[0] == -1; i++) {
+            // Check for each location
+            for (int j = 0; j < il2poslist.length - 1; j++) {
+                // Occupied by interlocking list
+                if (oldposlist[i].equals(il2poslist[j])) {
+                    blocked[0] = i;
+                    blocked[1] = j;
+                    break;
+                }
             }
         }
-        return -1;
+        return blocked;
     }
 
     private static String getCtrlText(utsvehicle lv) {
