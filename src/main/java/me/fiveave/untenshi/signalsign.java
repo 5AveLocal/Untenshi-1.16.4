@@ -241,11 +241,17 @@ class signalsign extends SignAction {
 
     private static void tryIlChest(utsvehicle lv, Chest refchest, String tagprefix) {
         boolean found = false;
+        Location loc;
+        try {
+            loc = refchest.getLocation();
+        } catch (Exception e) {
+            errorLog(e);
+            return;
+        }
         // Test for all items in chest
         for (int itemno = 0; itemno < 27; itemno++) {
             ItemMeta mat;
             try {
-                Location loc = refchest.getLocation();
                 ItemStack is = refchest.getBlockInventory().getItem(itemno);
                 if (is != null) {
                     mat = is.getItemMeta();
