@@ -413,8 +413,10 @@ class motion {
                 boolean further = thisblocked > otherblocked;
                 boolean samesign = firstsign == lastsign;
                 boolean queuetimelate = lv.getIlenterqueuetime() > lv2.getIlenterqueuetime();
-                boolean prioritylow = lv.getIlpriority() <= lv2.getIlpriority();
-                return further && samesign && queuetimelate && prioritylow;
+                boolean prioritylow = lv.getIlpriority() < lv2.getIlpriority();
+                boolean priorityequal = lv.getIlpriority() == lv2.getIlpriority();
+                return further && samesign && (prioritylow || priorityequal && queuetimelate);
+
             }
         }
         return false;

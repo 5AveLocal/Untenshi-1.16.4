@@ -34,6 +34,7 @@ permissions:
       uts.ato: true
       uts.debug: true
       uts.setuputils: true
+      uts.destroyall: true
     default: op
   uts.main:
     description: Allow Untenshi usage (basic perm)
@@ -57,5 +58,8 @@ permissions:
     description: Allow usage of debug mode
     default: op
   uts.setuputils:
+    description: Allow usage of sign tool
+    default: op
+  uts.destroyall:
     description: Allow usage of sign tool
     default: op

@@ -11,6 +11,7 @@ help_painfo: 車内放送
 help_reloadinfo: コンフィグをリロードする
 help_freemodeinfo: フリーモードを設定する
 help_allowatoinfo: ATO の使用を許可する
+help_destroyallinfo: すべての Untenshi の列車を削除する
 help_usermanuallink: '取扱説明書のリンク:'
 help_pagenotexist: このページは存在していません。正確なページ数を入力してください。
 help_usage: '使い方:'
@@ -130,3 +131,4 @@ bookcombineconfirm: 本を合併しました。
 tracebookset: 位置追跡帳を設定しました。
 tracebooknull: まず位置追跡帳を設定してください!
 tracebookpagenull: 位置追跡帳にはこのページが見つかりませんでした。
+destroyedall: すべての Untenshi の列車が削除されました。

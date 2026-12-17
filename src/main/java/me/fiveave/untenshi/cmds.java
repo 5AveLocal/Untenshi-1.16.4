@@ -124,6 +124,7 @@ class cmds implements CommandExecutor, TabCompleter {
                                     helpInfo(sender, "reload", getLang("help_reloadinfo"));
                                     helpInfo(sender, "freemode <true/false>", getLang("help_freemodeinfo"));
                                     helpInfo(sender, "allowato <true/false>", getLang("help_allowatoinfo"));
+                                    helpInfo(sender, "destroyall", getLang("help_destroyallinfo"));
                                     helpDesc(sender, getLang("help_showdetails"));
                                     break;
                                 case "3":
@@ -336,6 +337,15 @@ class cmds implements CommandExecutor, TabCompleter {
                         });
                     }
                     break;
+                    case "destroyall":
+                        if (checkPerm(p, "uts.destroyall")) break;
+                        int count = 0;
+                        for (MinecartGroup mg : vehicle.keySet()) {
+                            mg.destroy();
+                            count++;
+                        }
+                        generalMsg(p, ChatColor.YELLOW, getLang("destroyedall") + ChatColor.GRAY + " (" + count + ")");
+                        break;
                     case "reload":
                         if (checkPerm(p, "uts.reload")) break;
                         plugin.reloadConfig();
@@ -347,7 +357,6 @@ class cmds implements CommandExecutor, TabCompleter {
                         signcache.clearCaches();
                         signalsign.clearSignalOrderPtnMap();
                         generalMsg(sender, ChatColor.YELLOW, getLang("reloaded"));
-
                         break;
                     default:
                         generalMsg(sender, ChatColor.YELLOW, getLang("cmdnotexist"));
@@ -397,7 +406,7 @@ class cmds implements CommandExecutor, TabCompleter {
         List<String> result = new ArrayList<>();
         int arglength = args.length;
         if (arglength == 1) {
-            ta.addAll(Arrays.asList("help", "activate", "ac", "switchends", "se", "freemode", "reload", "pa", "allowato"));
+            ta.addAll(Arrays.asList("help", "activate", "ac", "switchends", "se", "freemode", "reload", "pa", "allowato", "destroyall"));
             ta.forEach(a -> {
                 if (a.toLowerCase().startsWith(args[0].toLowerCase())) {
                     result.add(a);

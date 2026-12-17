@@ -11,6 +11,7 @@ help_painfo: In car announcements
 help_reloadinfo: Reload config
 help_freemodeinfo: Set freemode
 help_allowatoinfo: Allow usage of ATO
+help_destroyallinfo: Destroy all Untenshi trains
 help_usermanuallink: 'Link to user manual:'
 help_pagenotexist: This page does not exist. Please enter a valid page number.
 help_usage: 'Usage:'
@@ -130,3 +131,4 @@ bookcombineconfirm: Books combined.
 tracebookset: Location tracing book set.
 tracebooknull: Please set a location tracing book first!
 tracebookpagenull: Page not found in location tracing book.
+destroyedall: All Untenshi trains have been destroyed.

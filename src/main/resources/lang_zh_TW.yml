@@ -11,6 +11,7 @@ help_painfo: 車内廣播
 help_reloadinfo: 重新載入設定檔
 help_freemodeinfo: 設定自由模式
 help_allowatoinfo: 允許使用 ATO
+help_destroyallinfo: 移除全部 Untenshi 列車
 help_usermanuallink: '使用說明書連結:'
 help_pagenotexist: 該頁面不存在。請輸入正確的頁數。
 help_usage: '用法:'
@@ -130,3 +131,4 @@ bookcombineconfirm: 書本已合併。
 tracebookset: 已設定位置追蹤簿。
 tracebooknull: 請先設定位置追蹤簿!
 tracebookpagenull: 未能在位置追蹤簿找到該頁數。
+destroyedall: 已移除全部 Untenshi 列車。
