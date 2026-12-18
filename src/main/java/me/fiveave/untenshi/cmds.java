@@ -392,7 +392,7 @@ class cmds implements CommandExecutor, TabCompleter {
                 helpMsg(sender);
             }
             // Save in config
-            if (p != null && ld != null) {
+            if (p != null) {
                 getPConfig().set("players." + p.getUniqueId() + ".freemode", ld.isFreemode());
                 getPConfig().set("players." + p.getUniqueId() + ".allowatousage", ld.isAllowatousage());
                 playerdata.save();
