@@ -61,5 +61,5 @@ permissions:
     description: Allow usage of sign tool
     default: op
   uts.destroyall:
-    description: Allow usage of sign tool
+    description: Allow destroying all Untenshi trains
     default: op
