@@ -277,17 +277,18 @@ class motion {
         }
         // Signal setting part
         // Occupy and set signals when ok
-        interlockUpdateSignals(lv, furthestoccupied, oldposlist);
+        int furthestsignoccupied = interlockUpdateSignals(lv, furthestoccupied, oldposlist);
         // Set as occupied
-        Location[] newiloccupied = new Location[furthestoccupied];
+        Location[] newiloccupied = new Location[furthestsignoccupied];
         // Put in ilposoccupied
-        System.arraycopy(oldposlist, 0, newiloccupied, 0, furthestoccupied);
+        System.arraycopy(oldposlist, 0, newiloccupied, 0, furthestsignoccupied);
         lv.setIlposoccupied(newiloccupied);
         // Delete other's resettable sign (check all locations to prevent bug)
         Arrays.stream(newiloccupied).forEach(eachloc -> deleteOthersRs(lv, eachloc));
     }
 
-    private static void interlockUpdateSignals(utsvehicle lv, int furthestoccupied, Location[] oldposlist) {
+    private static int interlockUpdateSignals(utsvehicle lv, int furthestoccupied, Location[] oldposlist) {
+        int furthestsignoccupied = 0;
         SignalOrderPtnResult result = getSignalOrderPtnResult(lv);
         int orderno = 0;
         // Set signs with new signal and speed
@@ -372,6 +373,10 @@ class motion {
                                 }
                             }
                         }
+                        // Set as furthest sign occupied
+                        if (furthestsignoccupied == 0) {
+                            furthestsignoccupied = signno;
+                        }
                     } catch (IndexOutOfBoundsException | NumberFormatException e) {
                         signImproper(settable.getLocation(), lv.getLd());
                         throw new RuntimeException(e);
@@ -379,6 +384,7 @@ class motion {
                 }
             }
         }
+        return furthestsignoccupied;
     }
 
     private static boolean isNotPriority(utsvehicle lv, utsvehicle lv2, int searchstart, Location[] oldposlist) {
