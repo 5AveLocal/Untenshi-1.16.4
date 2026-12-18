@@ -621,12 +621,14 @@ class motion {
             lv.setDoorconfirm(true);
         }
         // Open / close at half
-        boolean canenter = tprop.getPlayersEnter();
-        boolean canexit = tprop.getPlayersExit();
-        boolean opencondition = lv.getDooropen() > 0.5;
-        if (opencondition != canenter || opencondition != canexit) {
-            tprop.setPlayersEnter(opencondition);
-            tprop.setPlayersExit(opencondition);
+        if (!lv.isDoorconfirm()) {
+            boolean canenter = tprop.getPlayersEnter();
+            boolean canexit = tprop.getPlayersExit();
+            boolean opencondition = lv.getDooropen() > 0.5;
+            if (opencondition != canenter || opencondition != canexit) {
+                tprop.setPlayersEnter(opencondition);
+                tprop.setPlayersExit(opencondition);
+            }
         }
     }
 

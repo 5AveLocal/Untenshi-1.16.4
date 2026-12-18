@@ -100,6 +100,8 @@ class utsvehicle {
         tprop.setKeepChunksLoaded(true);
         tprop.setCollision(tprop.getCollision().cloneAndSetMiscMode(CollisionMode.CANCEL));
         tprop.setCollision(tprop.getCollision().cloneAndSetPlayerMode(CollisionMode.CANCEL));
+        tprop.setPlayersEnter(false);
+        tprop.setPlayersExit(false);
         // Set accel, decel and speedsteps
         // Init train
         // From traindata (if available)
