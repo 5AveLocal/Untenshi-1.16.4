@@ -370,7 +370,7 @@ class cmds implements CommandExecutor, TabCompleter {
                             mg.destroy();
                             count++;
                         }
-                        generalMsg(p, ChatColor.YELLOW, getLang("destroyedall") + ChatColor.GRAY + " (" + count + ")");
+                        generalMsg(sender, ChatColor.YELLOW, getLang("destroyedall") + ChatColor.GRAY + " (" + count + ")");
                         break;
                     case "reload":
                         if (checkPerm(p, "uts.reload")) break;
