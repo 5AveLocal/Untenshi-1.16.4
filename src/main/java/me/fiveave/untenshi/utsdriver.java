@@ -26,12 +26,13 @@ class utsdriver {
         this.setLv(null);
     }
 
-    static void initDriver(Player p) {
+    static utsdriver initDriver(Player p) {
         utsdriver ld = driver.get(p);
         if (ld == null) {
             ld = new utsdriver(p, getPConfig().getBoolean("players." + p.getUniqueId() + ".freemode"), getPConfig().getBoolean("players." + p.getUniqueId() + ".allowatousage"));
             driver.put(p, ld);
         }
+        return ld;
     }
 
     public int getPoints() {

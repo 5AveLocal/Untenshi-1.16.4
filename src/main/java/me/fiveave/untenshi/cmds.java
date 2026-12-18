@@ -61,7 +61,7 @@ class cmds implements CommandExecutor, TabCompleter {
     }
 
     static boolean checkPerm(Player sender2, String name) {
-        if (!sender2.hasPermission(name)) {
+        if (sender2 != null && !sender2.hasPermission(name)) {
             noPerm(sender2);
             return true;
         }
@@ -79,22 +79,24 @@ class cmds implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         try {
-            if (!(sender instanceof Player)) {
-                generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
-                return true;
-            }
             if (!sender.hasPermission("uts.main") && !sender.isOp()) {
                 noPerm(sender);
                 return true;
             }
-            // Initialize from playerdata.yml
-            Player p = (Player) sender;
-            // Initialize if none (not duplicating)
-            initDriver(p);
-            utsdriver ld = driver.get(p);
-            // Force freemode false if perm not given
-            if (!sender.hasPermission("uts.freemode")) {
-                ld.setFreemode(false);
+            // Initialize player
+            Player p;
+            utsdriver ld;
+            if (sender instanceof Player) {
+                p = (Player) sender;
+                // Initialize if none (not duplicating)
+                ld = initDriver(p);
+                // Force freemode false if perm not given
+                if (!p.hasPermission("uts.freemode")) {
+                    ld.setFreemode(false);
+                }
+            } else {
+                ld = null;
+                p = null;
             }
             // Change arg to case-non-sensitive
             // For each arg need check length of arg to ensure safety
@@ -139,6 +141,10 @@ class cmds implements CommandExecutor, TabCompleter {
                         }
                         break;
                     case "activate":
+                        if (!(sender instanceof Player)) {
+                            generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
+                            return true;
+                        }
                         if (args.length == 2) {
                             switch (args[1].toLowerCase()) {
                                 case "true":
@@ -232,6 +238,10 @@ class cmds implements CommandExecutor, TabCompleter {
                         sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + "[" + getLang("help_usage") + " " + ChatColor.GOLD + "/uts activate <true/false>" + ChatColor.YELLOW + "]\n" + getLang("activate_info1") + "\n" + getLang("activate_info2"));
                         break;
                     case "ac":
+                        if (!(sender instanceof Player)) {
+                            generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
+                            return true;
+                        }
                         if (reqActivate(ld)) {
                             generalMsg(sender, ChatColor.YELLOW, getLang("activate_sitincart"));
                             break;
@@ -246,6 +256,10 @@ class cmds implements CommandExecutor, TabCompleter {
                         }
                         break;
                     case "freemode":
+                        if (!(sender instanceof Player)) {
+                            generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
+                            return true;
+                        }
                         if (reqDeactivate(ld)) break;
                         if (cannotSetTrain(args, ld) || !args[1].equalsIgnoreCase("true") && !args[1].equalsIgnoreCase("false")) {
                             sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + "[" + getLang("help_usage") + " " + ChatColor.GOLD + "/uts freemode <true/false>" + ChatColor.YELLOW + "]\n" + getLang("freemode_info1") + "\n" + getLang("freemode_info2"));
@@ -255,6 +269,10 @@ class cmds implements CommandExecutor, TabCompleter {
                         }
                         break;
                     case "allowato":
+                        if (!(sender instanceof Player)) {
+                            generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
+                            return true;
+                        }
                         if (reqDeactivate(ld)) break;
                         if (cannotSetTrain(args, ld) || !args[1].equalsIgnoreCase("true") && !args[1].equalsIgnoreCase("false")) {
                             sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + "[" + getLang("help_usage") + " " + ChatColor.GOLD + "/uts allowato <true/false>" + ChatColor.YELLOW + "]\n" + getLang("ato_info1") + "\n" + getLang("ato_info2"));
@@ -265,6 +283,10 @@ class cmds implements CommandExecutor, TabCompleter {
                         break;
                     case "switchends":
                     case "se":
+                        if (!(sender instanceof Player)) {
+                            generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
+                            return true;
+                        }
                         if (reqActivate(ld)) break;
                         if (ld.getLv().getSpeed() != 0) {
                             generalMsg(sender, ChatColor.YELLOW, getLang("se_inmotion"));
@@ -307,6 +329,10 @@ class cmds implements CommandExecutor, TabCompleter {
                     }
                     break;
                     case "pa":
+                        if (!(sender instanceof Player)) {
+                            generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
+                            return true;
+                        }
                         if (checkPerm(p, "uts.pa")) break;
                         if (reqActivate(ld)) break;
                     {
@@ -366,9 +392,11 @@ class cmds implements CommandExecutor, TabCompleter {
                 helpMsg(sender);
             }
             // Save in config
-            getPConfig().set("players." + p.getUniqueId() + ".freemode", ld.isFreemode());
-            getPConfig().set("players." + p.getUniqueId() + ".allowatousage", ld.isAllowatousage());
-            playerdata.save();
+            if (p != null && ld != null) {
+                getPConfig().set("players." + p.getUniqueId() + ".freemode", ld.isFreemode());
+                getPConfig().set("players." + p.getUniqueId() + ".allowatousage", ld.isAllowatousage());
+                playerdata.save();
+            }
         } catch (Exception e) {
             generalMsg(sender, ChatColor.RED, getLang("error"));
             errorLog(e);

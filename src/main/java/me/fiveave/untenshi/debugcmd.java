@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static me.fiveave.untenshi.cmds.*;
+import static me.fiveave.untenshi.cmds.checkPerm;
+import static me.fiveave.untenshi.cmds.generalMsg;
 import static me.fiveave.untenshi.main.*;
 
 class debugcmd implements CommandExecutor, TabCompleter {

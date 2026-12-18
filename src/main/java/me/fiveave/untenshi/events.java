@@ -264,10 +264,9 @@ class events implements Listener {
     void onPlayerClicks(PlayerInteractEvent event) {
         // Init
         Player p = event.getPlayer();
-        initDriver(p);
         Action ac = event.getAction();
         ItemStack item = event.getItem();
-        utsdriver ld = driver.get(p);
+        utsdriver ld = initDriver(p);
         utsvehicle lv = ld.getLv();
         // Main Part
         if ((ac.equals(Action.LEFT_CLICK_AIR) || ac.equals(Action.LEFT_CLICK_BLOCK) || ac.equals(Action.RIGHT_CLICK_AIR) || ac.equals(Action.RIGHT_CLICK_BLOCK)) && item != null && ld.isPlaying() && !ld.isFrozen()) {
@@ -346,8 +345,7 @@ class events implements Listener {
     @EventHandler
     void onClickItem(InventoryClickEvent event) {
         Player p = (Player) event.getWhoClicked();
-        initDriver(p);
-        utsdriver ld = driver.get(p);
+        utsdriver ld = initDriver(p);
         if (ld.isPlaying()) {
             event.setCancelled(true);
         }
@@ -407,9 +405,8 @@ class events implements Listener {
         // Prevent player leaving affecting playing status
     void onLeave(PlayerQuitEvent event) {
         Player p = event.getPlayer();
-        initDriver(p);
-        utsdriver ld = driver.get(p);
-        if (ld != null && ld.isPlaying()) {
+        utsdriver ld = initDriver(p);
+        if (ld.isPlaying()) {
             restoreInitLd(ld);
         }
         driver.remove(p);
@@ -422,8 +419,7 @@ class events implements Listener {
         String uuid = p.getUniqueId().toString();
         // If have inventory data on joining (due to crash occurred before)
         if (invdata.dataconfig.contains(uuid)) {
-            initDriver(p);
-            utsdriver ld = driver.get(p);
+            utsdriver ld = initDriver(p);
             retrieveInv(ld);
         }
     }
