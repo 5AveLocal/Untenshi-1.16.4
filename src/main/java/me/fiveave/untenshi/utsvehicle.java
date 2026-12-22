@@ -13,6 +13,7 @@ import java.util.Set;
 import static me.fiveave.untenshi.main.*;
 
 class utsvehicle {
+    private final trainsoundcontroller soundController;
     private double accel; // Acceleration from traindata.yml
     private double decel; // Deceleration from traindata.yml
     private double ebdecel; // EB Deceleration from traindata.yml
@@ -206,6 +207,9 @@ class utsvehicle {
         this.setLastilchest(null);
         this.setStopautoopen(true);
         this.setStopmargin(1);
+        this.soundController = new trainsoundcontroller(
+                traindataudio.getProfileByDisplayName(mg.getProperties().getDisplayName())
+        );
     }
 
     private static double getDoubleIfExists(String tDataInfo, String x, double data) {
@@ -222,6 +226,10 @@ class utsvehicle {
             lv = vehicle.get(mg);
             motion.recursiveClockLv(lv);
         }
+    }
+
+    public trainsoundcontroller getSoundController() {
+        return soundController;
     }
 
     public int getMascon() {

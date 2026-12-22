@@ -382,6 +382,7 @@ class cmds implements CommandExecutor, TabCompleter {
                         main.cacheConfigValues();
                         signcache.clearCaches();
                         signalsign.clearSignalOrderPtnMap();
+                        traindataudio.loadAllProfiles();
                         generalMsg(sender, ChatColor.YELLOW, getLang("reloaded"));
                         break;
                     default:

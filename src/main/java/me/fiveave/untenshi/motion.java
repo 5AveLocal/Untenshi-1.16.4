@@ -29,10 +29,10 @@ import static java.lang.Integer.parseInt;
 import static me.fiveave.untenshi.ato.*;
 import static me.fiveave.untenshi.cmds.generalMsg;
 import static me.fiveave.untenshi.events.toB8;
-import static me.fiveave.untenshi.events.trainSound;
 import static me.fiveave.untenshi.main.*;
 import static me.fiveave.untenshi.signalsign.*;
 import static me.fiveave.untenshi.signcache.*;
+import static me.fiveave.untenshi.sounds.trainSound;
 
 class motion {
 
@@ -170,6 +170,9 @@ class motion {
         }
         // Set final speed
         lv.setSpeed(setspeed);
+        if (lv.getSoundController() != null) {
+            lv.getSoundController().tick(lv);
+        }
         // Cancel TC motion-related sign actions
         if (!stationstop) mg.getActions().clear();
         // Shock when stopping

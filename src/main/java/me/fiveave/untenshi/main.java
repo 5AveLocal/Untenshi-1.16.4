@@ -169,6 +169,9 @@ public final class main extends JavaPlugin implements Listener {
     static void restoreInitLv(utsvehicle lv) {
         // Get train group and stop train and open doors
         try {
+            if (lv.getSoundController() != null) {
+                lv.getSoundController().stopAll(lv);
+            }
             MinecartGroup mg = lv.getTrain();
             TrainProperties tprop = mg.getProperties();
             tprop.setSpeedLimit(0);
@@ -225,6 +228,7 @@ public final class main extends JavaPlugin implements Listener {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+        traindataudio.loadAllProfiles();
     }
 
     @Override
