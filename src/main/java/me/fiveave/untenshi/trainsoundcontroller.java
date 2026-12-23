@@ -2,6 +2,7 @@ package me.fiveave.untenshi;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroupStore;
+import com.bergerkiller.bukkit.tc.controller.MinecartMember;
 import org.bukkit.Location;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -76,18 +77,31 @@ class trainsoundcontroller {
 
     private void playSoundForTrain(utsvehicle lv, String soundKey, float volume, float pitch) {
         MinecartGroup mg = lv.getTrain();
-        Location centerLoc = mg.get(mg.size() / 2).getEntity().getLocation();
+        if (mg == null || mg.isEmpty()) return;
         double maxDistSq = Math.pow(16.0 * Math.max(1.0f, volume), 2);
-
         for (Player p : lv.getSavedworld().getPlayers()) {
             boolean inThisTrain = p.isInsideVehicle() && mg.equals(MinecartGroupStore.get(p.getVehicle()));
             if (inThisTrain) {
                 p.playSound(p.getLocation(), soundKey, SoundCategory.MASTER, volume, pitch);
-            } else if (p.getLocation().distanceSquared(centerLoc) <= maxDistSq) {
-                p.playSound(centerLoc, soundKey, SoundCategory.MASTER, volume, pitch);
+                continue;
+            }
+            Location pLoc = p.getLocation();
+            Location nearestCarLoc = null;
+            double closestDistSq = maxDistSq;
+            for (MinecartMember<?> member : mg) {
+                Location carLoc = member.getEntity().getLocation();
+                double distSq = pLoc.distanceSquared(carLoc);
+                if (distSq <= closestDistSq) {
+                    closestDistSq = distSq;
+                    nearestCarLoc = carLoc;
+                }
+            }
+            if (nearestCarLoc != null) {
+                p.playSound(nearestCarLoc, soundKey, SoundCategory.MASTER, volume, pitch);
             }
         }
     }
+
 
     private void stopMotorSounds(utsvehicle lv, String runKey) {
         if (lv.getSavedworld() == null) return;
