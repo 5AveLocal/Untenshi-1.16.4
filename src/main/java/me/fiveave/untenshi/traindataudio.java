@@ -3,6 +3,8 @@ package me.fiveave.untenshi;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.charset.MalformedInputException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 
@@ -21,12 +23,19 @@ public class traindataudio {
                 ? "untenshi:train."
                 : "untenshi:" + lowerFolder + ".train.";
 
-        List<String> lines = Files.readAllLines(trainDatFile.toPath(), Charset.forName("MS932"));
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(trainDatFile.toPath(), StandardCharsets.UTF_8);
+        } catch (MalformedInputException e) {
+            lines = Files.readAllLines(trainDatFile.toPath(), Charset.forName("MS932"));
+        }
+
         String currentSection = null;
 
         for (String rawLine : lines) {
-            String line = rawLine.trim();
-            if (line.isEmpty() || line.startsWith(";")) continue;
+            int commentIdx = rawLine.indexOf(';');
+            String line = (commentIdx >= 0 ? rawLine.substring(0, commentIdx) : rawLine).trim();
+            if (line.isEmpty()) continue;
 
             if (line.startsWith("#")) {
                 currentSection = line.toUpperCase(Locale.ROOT);
@@ -40,8 +49,8 @@ public class traindataudio {
                 String[] parts = line.split(",");
                 if (parts.length >= 3) {
                     int id = Integer.parseInt(parts[0].trim());
-                    int pitch = Integer.parseInt(parts[1].trim());
-                    int volume = Integer.parseInt(parts[2].trim());
+                    double pitch = Double.parseDouble(parts[1].trim());
+                    double volume = Double.parseDouble(parts[2].trim());
                     tables.get(currentSection).add(new MotorEntry(id, pitch, volume));
                 }
             }
@@ -112,6 +121,15 @@ public class traindataudio {
         return soundPrefix;
     }
 
+    public boolean hasActiveSounds(String section) {
+        List<MotorEntry> list = tables.get(section);
+        if (list == null) return false;
+        for (MotorEntry entry : list) {
+            if (entry.soundId >= 0 && entry.rawVolume > 0) return true;
+        }
+        return false;
+    }
+
     public MinecraftSound getSound(String section, double speedKmh, float maxRange) {
         List<MotorEntry> list = tables.get(section);
         if (list == null || list.isEmpty()) return null;
@@ -122,16 +140,16 @@ public class traindataudio {
         MotorEntry entry = list.get(index);
         if (entry.soundId < 0 || entry.rawVolume <= 0) return null;
 
-        float mcVolume = (entry.rawVolume / 128.0f) * maxRange;
+        float mcVolume = (float) ((entry.rawVolume / 128.0) * maxRange);
 
         String soundKey;
         float mcPitch;
-        if (entry.rawPitch < 50) {
+        if (entry.rawPitch < 50.0) {
             soundKey = soundPrefix + "motor" + entry.soundId + "_low";
-            mcPitch = Math.max(0.5f, (entry.rawPitch / 100.0f) * 2.0f);
+            mcPitch = (float) Math.max(0.5, (entry.rawPitch / 100.0) * 2.0);
         } else {
             soundKey = soundPrefix + "motor" + entry.soundId;
-            mcPitch = Math.min(2.0f, entry.rawPitch / 100.0f);
+            mcPitch = (float) Math.min(2.0, entry.rawPitch / 100.0);
         }
 
         return new MinecraftSound(soundKey, mcPitch, mcVolume);
@@ -139,10 +157,10 @@ public class traindataudio {
 
     public static class MotorEntry {
         public final int soundId;
-        public final int rawPitch;
-        public final int rawVolume;
+        public final double rawPitch;
+        public final double rawVolume;
 
-        public MotorEntry(int soundId, int rawPitch, int rawVolume) {
+        public MotorEntry(int soundId, double rawPitch, double rawVolume) {
             this.soundId = soundId;
             this.rawPitch = rawPitch;
             this.rawVolume = rawVolume;
@@ -161,3 +179,4 @@ public class traindataudio {
         }
     }
 }
+

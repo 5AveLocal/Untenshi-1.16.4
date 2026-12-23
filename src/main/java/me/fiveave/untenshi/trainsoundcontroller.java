@@ -48,9 +48,13 @@ class trainsoundcontroller {
             sections = new String[]{"#MOTOR_P1", "#MOTOR_P2"};
             powerRatio = (float) (lv.getCurrent() / 480);
         } else if (braking) {
-            sections = new String[]{"#MOTOR_B1", "#MOTOR_B2"};
+            boolean hasBrakeTables = audioData.hasActiveSounds("#MOTOR_B1") || audioData.hasActiveSounds("#MOTOR_B2");
+            sections = hasBrakeTables
+                    ? new String[]{"#MOTOR_B1", "#MOTOR_B2"}
+                    : new String[]{"#MOTOR_P1", "#MOTOR_P2"};
             powerRatio = (float) (lv.getBcpressure() / 480);
-        } else {
+        }
+        else {
             if (motorsPlaying) {
                 stopMotorSounds(lv, runKey);
                 motorsPlaying = false;
