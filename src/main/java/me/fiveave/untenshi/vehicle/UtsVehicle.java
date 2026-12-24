@@ -18,9 +18,9 @@ import static me.fiveave.untenshi.Main.*;
 
 public class UtsVehicle {
     private final TrainSoundController soundController;
-    private double accel; // Acceleration from trainData.yml
-    private double decel; // Deceleration from trainData.yml
-    private double ebDecel; // EB Deceleration from trainData.yml
+    private double accel; // Acceleration from traindata.yml
+    private double decel; // Deceleration from traindata.yml
+    private double ebDecel; // EB Deceleration from traindata.yml
     private double speedDrop; // Natural speed drop rate
     private double currentPerTick; // Current change rate
     private double bcpPerTick; // Brake cylinder pressure change rate

@@ -224,9 +224,9 @@ public final class Main extends JavaPlugin implements Listener {
         plugin = this;
         // If langData not init twice will cause UTF-8 characters not formatted properly
         Arrays.asList("en_US", "zh_TW", "JP", plugin.getConfig().getString("lang")).forEach(s -> langData = new AbstractYaml(this, "lang_" + s + ".yml"));
-        trainData = new AbstractYaml(this, "trainData.yml");
-        playerData = new AbstractYaml(this, "playerData.yml");
-        signalOrder = new AbstractYaml(this, "signalOrder.yml");
+        trainData = new AbstractYaml(this, "traindata.yml");
+        playerData = new AbstractYaml(this, "playerdata.yml");
+        signalOrder = new AbstractYaml(this, "signalorder.yml");
         invData = new AbstractYaml(this, "inventories.yml");
         this.saveDefaultConfig();
         cacheConfigValues();
