@@ -53,6 +53,7 @@ public final class Main extends JavaPlugin implements Listener {
     public static final String UTS_HEAD = "[" + ChatColor.GREEN + "Untenshi" + ChatColor.WHITE + "] ";
     public static final List<String> SIGNAL_NAME_LIST = Arrays.asList("r", "yy", "y", "yg", "g", "atc");
     public final static Plugin tcc = Bukkit.getPluginManager().getPlugin("TCCoasters");
+    public static final HashMap<String, String> langCache = new HashMap<>();
     public static Main plugin;
     public static AbstractYaml langData;
     public static AbstractYaml trainData;
@@ -69,8 +70,6 @@ public final class Main extends JavaPlugin implements Listener {
     final UtsTrainSign sign5 = new UtsTrainSign();
     final DriverMessageSign sign6 = new DriverMessageSign();
     final SignAction[] signs = new SignAction[]{sign1, sign2, sign3, sign4, sign5, sign6};
-
-    public static final HashMap<String, String> langCache = new HashMap<>();
 
     public static void clearLangCache() {
         langCache.clear();
