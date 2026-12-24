@@ -1,5 +1,6 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.config;
 
+import me.fiveave.untenshi.Main;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -11,63 +12,63 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Set;
 
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.errorLog;
+import static me.fiveave.untenshi.Main.errorLog;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
 
-class absyaml {
-    protected final main plugin;
-    final FileConfiguration oldconfig;
+public class AbstractYaml {
+    public final FileConfiguration oldConfig;
+    protected final Main plugin;
     private final String fileName;
-    FileConfiguration dataconfig;
+    public FileConfiguration dataConfig;
     private File file;
 
-    absyaml(main plugin, String fileName) {
+    public AbstractYaml(Main plugin, String fileName) {
         this.plugin = plugin;
         this.fileName = fileName;
         file = new File(plugin.getDataFolder(), fileName);
         saveDefaultConfig();
         // Load the current config first
-        dataconfig = YamlConfiguration.loadConfiguration(file);
+        dataConfig = YamlConfiguration.loadConfiguration(file);
         // Then load a copy for comparison
-        oldconfig = YamlConfiguration.loadConfiguration(file);
+        oldConfig = YamlConfiguration.loadConfiguration(file);
         reloadConfig();
     }
 
-    void reloadConfig() {
+    public void reloadConfig() {
         InputStream stream = plugin.getResource(fileName);
         if (stream != null) {
             YamlConfiguration defaultConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(stream));
             // Check if config requires updates
-            boolean updatereq = false;
+            boolean updateReq = false;
             for (String key : defaultConfig.getKeys(true)) {
-                if (!dataconfig.contains(key)) {
-                    updatereq = true;
+                if (!dataConfig.contains(key)) {
+                    updateReq = true;
                     break;
                 }
             }
 
-            if (updatereq) {
+            if (updateReq) {
                 // Backup current values
-                Set<String> currentKeys = oldconfig.getKeys(true);
+                Set<String> currentKeys = oldConfig.getKeys(true);
                 // Reload default config (including all new keys)
                 plugin.saveResource(fileName, true);
-                dataconfig = YamlConfiguration.loadConfiguration(file);
+                dataConfig = YamlConfiguration.loadConfiguration(file);
                 // Restore old values
                 for (String key : currentKeys) {
-                    Object oldobj = oldconfig.get(key);
-                    if (oldobj != null) {
-                        dataconfig.set(key, oldobj);
+                    Object oldObj = oldConfig.get(key);
+                    if (oldObj != null) {
+                        dataConfig.set(key, oldObj);
                     }
                 }
                 // Add new default values
                 for (String key : defaultConfig.getKeys(true)) {
-                    Object newobj = defaultConfig.get(key);
-                    if (!currentKeys.contains(key) && newobj != null) {
-                        dataconfig.set(key, newobj);
+                    Object newObj = defaultConfig.get(key);
+                    if (!currentKeys.contains(key) && newObj != null) {
+                        dataConfig.set(key, newObj);
                     }
                 }
                 try {
-                    dataconfig.save(file);
+                    dataConfig.save(file);
                     generalMsg(Bukkit.getConsoleSender(), ChatColor.YELLOW, fileName + " has been updated with new config options");
                 } catch (IOException e) {
                     errorLog(e);
@@ -76,18 +77,18 @@ class absyaml {
         }
     }
 
-    void save() {
-        if (dataconfig == null || file == null) {
+    public void save() {
+        if (dataConfig == null || file == null) {
             return;
         }
         try {
-            dataconfig.save(file);
+            dataConfig.save(file);
         } catch (IOException e) {
             errorLog(e);
         }
     }
 
-    void saveDefaultConfig() {
+    public void saveDefaultConfig() {
         if (file == null) {
             file = new File(plugin.getDataFolder(), fileName);
         }

@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.command;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroupStore;
@@ -6,6 +6,14 @@ import com.bergerkiller.bukkit.tc.controller.MinecartMember;
 import com.bergerkiller.bukkit.tc.controller.MinecartMemberStore;
 import com.bergerkiller.bukkit.tc.properties.CartProperties;
 import com.bergerkiller.bukkit.tc.properties.TrainProperties;
+import me.fiveave.untenshi.Main;
+import me.fiveave.untenshi.audio.TrainDataAudio;
+import me.fiveave.untenshi.config.AbstractYaml;
+import me.fiveave.untenshi.driver.UtsDriver;
+import me.fiveave.untenshi.motion.MotionController;
+import me.fiveave.untenshi.sign.SignCache;
+import me.fiveave.untenshi.sign.SignalSign;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -26,41 +34,41 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static me.fiveave.untenshi.events.*;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.signalsign.signalSignWarn;
-import static me.fiveave.untenshi.utsdriver.initDriver;
-import static me.fiveave.untenshi.utsvehicle.initVehicle;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.driver.UtsDriver.initDriver;
+import static me.fiveave.untenshi.listener.EventListener.*;
+import static me.fiveave.untenshi.sign.SignalSign.signalSignWarn;
+import static me.fiveave.untenshi.vehicle.UtsVehicle.initVehicle;
 
-class cmds implements CommandExecutor, TabCompleter {
-    final String helphead = ChatColor.GOLD + "/uts ";
-    final String helpformat = " " + ChatColor.WHITE + "-" + ChatColor.GREEN + " ";
+public class UtsCommand implements CommandExecutor, TabCompleter {
+    final String helpHead = ChatColor.GOLD + "/uts ";
+    final String helpFormat = " " + ChatColor.WHITE + "-" + ChatColor.GREEN + " ";
 
-    static void helpSectionTitle(CommandSender sender, ChatColor color, String arg) {
+    public static void helpSectionTitle(CommandSender sender, ChatColor color, String arg) {
         sender.sendMessage(PURE_UTS_TITLE + color + " ----- " + getLang("help_" + arg + "title") + " -----");
     }
 
-    static void generalMsg(CommandSender sender, ChatColor color, String s) {
+    public static void generalMsg(CommandSender sender, ChatColor color, String s) {
         if (sender != null) {
             sender.sendMessage(UTS_HEAD + color + s);
         }
     }
 
-    static void generalMsg(utsdriver ld, ChatColor color, String s) {
+    public static void generalMsg(UtsDriver ld, ChatColor color, String s) {
         if (ld != null) {
             ld.getP().sendMessage(UTS_HEAD + color + s);
         }
     }
 
-    static FileConfiguration getPConfig() {
-        return playerdata.dataconfig;
+    public static FileConfiguration getPConfig() {
+        return playerData.dataConfig;
     }
 
-    static void noPerm(CommandSender sender) {
+    public static void noPerm(CommandSender sender) {
         generalMsg(sender, ChatColor.RED, getLang("noperm"));
     }
 
-    static boolean checkPerm(Player sender2, String name) {
+    public static boolean checkPerm(Player sender2, String name) {
         if (sender2 != null && !sender2.hasPermission(name)) {
             noPerm(sender2);
             return true;
@@ -68,7 +76,7 @@ class cmds implements CommandExecutor, TabCompleter {
         return false;
     }
 
-    private static boolean reqActivate(utsdriver ld) {
+    private static boolean reqActivate(UtsDriver ld) {
         if (!ld.isPlaying()) {
             generalMsg(ld.getP(), ChatColor.YELLOW, getLang("activate_onfirst"));
             return true;
@@ -85,7 +93,7 @@ class cmds implements CommandExecutor, TabCompleter {
             }
             // Initialize player
             Player p;
-            utsdriver ld;
+            UtsDriver ld;
             if (sender instanceof Player) {
                 p = (Player) sender;
                 // Initialize if none (not duplicating)
@@ -159,11 +167,11 @@ class cmds implements CommandExecutor, TabCompleter {
                                         return true;
                                     }
                                     MinecartGroup mg = MinecartGroupStore.get(selcart);
-                                    TrainProperties tprop = mg.getProperties();
+                                    TrainProperties tProp = mg.getProperties();
                                     // Detect owner
-                                    if ((tprop.getOwners().size() == 1 && tprop.getOwners().contains(p.getName().toLowerCase()) || tprop.getOwners().isEmpty())) {
+                                    if ((tProp.getOwners().size() == 1 && tProp.getOwners().contains(p.getName().toLowerCase()) || tProp.getOwners().isEmpty())) {
                                         // Train settings
-                                        tprop.setOwner(p.getName(), true);
+                                        tProp.setOwner(p.getName(), true);
                                         // Set train group for player
                                         MinecartMember<?> mem = MinecartMemberStore.getFromEntity(selcart);
                                         if (!selcart.getPassengers().isEmpty() && selcart.getPassengers().get(0) instanceof Player) {
@@ -171,7 +179,7 @@ class cmds implements CommandExecutor, TabCompleter {
                                         }
                                         MinecartGroup mg2 = mem.getGroup();
                                         initVehicle(mg2);
-                                        utsvehicle lv = vehicle.get(mg2);
+                                        UtsVehicle lv = vehicle.get(mg2);
                                         ld.setLv(lv);
                                         lv.setLd(ld);
                                         lv.setTrain(mg2);
@@ -183,20 +191,20 @@ class cmds implements CommandExecutor, TabCompleter {
                                         for (int i = 0; i < inv.length; i++) {
                                             ItemStack item = inv[i];
                                             if (item != null) {
-                                                invdata.dataconfig.set(uuid + "." + i + ".material", item.getType().toString());
+                                                invData.dataConfig.set(uuid + "." + i + ".material", item.getType().toString());
                                                 ItemMeta itemmeta = item.getItemMeta();
-                                                invdata.dataconfig.set(uuid + "." + i + ".meta", itemmeta);
-                                                invdata.dataconfig.set(uuid + "." + i + ".amount", item.getAmount());
+                                                invData.dataConfig.set(uuid + "." + i + ".meta", itemmeta);
+                                                invData.dataConfig.set(uuid + "." + i + ".amount", item.getAmount());
                                             } else {
-                                                invdata.dataconfig.set(uuid + "." + i + ".material", Material.AIR.toString());
+                                                invData.dataConfig.set(uuid + "." + i + ".material", Material.AIR.toString());
                                             }
                                         }
                                         // Save inventories.yml
-                                        invdata.save();
+                                        invData.save();
                                         // Clear inventory
                                         p.getInventory().clear();
                                         // Set wands in place
-                                        if (lv.isTwohandled()) {
+                                        if (lv.isTwoHandled()) {
                                             p.getInventory().setItem(0, downWand());
                                             p.getInventory().setItem(1, upWand());
                                             p.getInventory().setItem(2, nWand());
@@ -213,14 +221,14 @@ class cmds implements CommandExecutor, TabCompleter {
                                         p.getInventory().setItem(8, doorButton());
                                         // Playing = true
                                         ld.setPlaying(true);
-                                        motion.recursiveClockLd(ld);
+                                        MotionController.recursiveClockLd(ld);
                                         generalMsg(ld.getP(), ChatColor.YELLOW, getLang("activate_set"));
                                         generalMsg(ld.getP(), ChatColor.YELLOW, getLang("activate") + " " + ChatColor.GREEN + getLang("activate_on"));
                                         // Get signal warning ahead for player (if exists)
-                                        Location lastsisign = lv.getLastsisign();
-                                        if (lastsisign != null) {
-                                            String strloc = lastsisign.getX() + " " + lastsisign.getY() + " " + lastsisign.getZ();
-                                            signalSignWarn(lv, lastsisign, strloc);
+                                        Location lastSiSign = lv.getLastSiSign();
+                                        if (lastSiSign != null) {
+                                            String strloc = lastSiSign.getX() + " " + lastSiSign.getY() + " " + lastSiSign.getZ();
+                                            signalSignWarn(lv, lastSiSign, strloc);
                                         }
                                     } else {
                                         generalMsg(ld.getP(), ChatColor.RED, getLang("activate_notowner"));
@@ -246,13 +254,13 @@ class cmds implements CommandExecutor, TabCompleter {
                             generalMsg(sender, ChatColor.YELLOW, getLang("activate_sitincart"));
                             break;
                         }
-                        if (ld.getLv().getSignallimit() != 0 && ld.getLv().getAtsforced() == 2) {
-                            ld.getLv().setAtsforced(0);
-                            generalMsg(sender, ChatColor.GOLD, ld.getLv().getSafetysystype().toUpperCase() + " " + getLang("ac_success"));
-                        } else if (ld.getLv().getSignallimit() == 0) {
-                            generalMsg(sender, ChatColor.RED, ld.getLv().getSafetysystype().toUpperCase() + " " + getLang("ac_failed"));
+                        if (ld.getLv().getSignalLimit() != 0 && ld.getLv().getAtsForced() == 2) {
+                            ld.getLv().setAtsForced(0);
+                            generalMsg(sender, ChatColor.GOLD, ld.getLv().getSafetySysType().toUpperCase() + " " + getLang("ac_success"));
+                        } else if (ld.getLv().getSignalLimit() == 0) {
+                            generalMsg(sender, ChatColor.RED, ld.getLv().getSafetySysType().toUpperCase() + " " + getLang("ac_failed"));
                         } else {
-                            generalMsg(sender, ChatColor.YELLOW, ld.getLv().getSafetysystype().toUpperCase() + " " + getLang("ac_noneed"));
+                            generalMsg(sender, ChatColor.YELLOW, ld.getLv().getSafetySysType().toUpperCase() + " " + getLang("ac_noneed"));
                         }
                         break;
                     case "freemode":
@@ -277,8 +285,8 @@ class cmds implements CommandExecutor, TabCompleter {
                         if (cannotSetTrain(args, ld) || !args[1].equalsIgnoreCase("true") && !args[1].equalsIgnoreCase("false")) {
                             sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + "[" + getLang("help_usage") + " " + ChatColor.GOLD + "/uts allowato <true/false>" + ChatColor.YELLOW + "]\n" + getLang("ato_info1") + "\n" + getLang("ato_info2"));
                         } else {
-                            ld.setAllowatousage(Boolean.parseBoolean(args[1].toLowerCase()));
-                            sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + getLang("ato") + " " + (ld.isAllowatousage() ? ChatColor.GREEN + getLang("activate_on") : ChatColor.RED + getLang("activate_off")));
+                            ld.setAllowAtoUsage(Boolean.parseBoolean(args[1].toLowerCase()));
+                            sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + getLang("ato") + " " + (ld.isAllowAtoUsage() ? ChatColor.GREEN + getLang("activate_on") : ChatColor.RED + getLang("activate_off")));
                         }
                         break;
                     case "switchends":
@@ -319,7 +327,7 @@ class cmds implements CommandExecutor, TabCompleter {
                                         finalMm2.addPassengerForced(ld.getP());
                                         generalMsg(ld.getP(), ChatColor.YELLOW, getLang("se_success"));
                                         ld.setFrozen(false);
-                                        ld.getLv().setDriverseat(finalMm2);
+                                        ld.getLv().setDriverSeat(finalMm2);
                                     }, TICK_DELAY);
                                 }, TICK_DELAY);
                                 break;
@@ -375,14 +383,13 @@ class cmds implements CommandExecutor, TabCompleter {
                     case "reload":
                         if (checkPerm(p, "uts.reload")) break;
                         plugin.reloadConfig();
-                        config = new absyaml(plugin, "config.yml");
-                        traindata = new absyaml(plugin, "traindata.yml");
-                        signalorder = new absyaml(plugin, "signalorder.yml");
-                        langdata = new absyaml(plugin, "lang_" + plugin.getConfig().getString("lang") + ".yml");
-                        main.cacheConfigValues();
-                        signcache.clearCaches();
-                        signalsign.clearSignalOrderPtnMap();
-                        traindataudio.loadAllProfiles();
+                        trainData = new AbstractYaml(plugin, "traindata.yml");
+                        signalOrder = new AbstractYaml(plugin, "signalorder.yml");
+                        langData = new AbstractYaml(plugin, "lang_" + plugin.getConfig().getString("lang") + ".yml");
+                        Main.cacheConfigValues();
+                        SignCache.clearCaches();
+                        SignalSign.clearSignalOrderPtnMap();
+                        TrainDataAudio.loadAllProfiles();
                         generalMsg(sender, ChatColor.YELLOW, getLang("reloaded"));
                         break;
                     default:
@@ -395,8 +402,8 @@ class cmds implements CommandExecutor, TabCompleter {
             // Save in config
             if (p != null) {
                 getPConfig().set("players." + p.getUniqueId() + ".freemode", ld.isFreemode());
-                getPConfig().set("players." + p.getUniqueId() + ".allowatousage", ld.isAllowatousage());
-                playerdata.save();
+                getPConfig().set("players." + p.getUniqueId() + ".allowatousage", ld.isAllowAtoUsage());
+                playerData.save();
             }
         } catch (Exception e) {
             generalMsg(sender, ChatColor.RED, getLang("error"));
@@ -405,11 +412,11 @@ class cmds implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private boolean cannotSetTrain(String[] args, utsdriver ld) {
+    private boolean cannotSetTrain(String[] args, UtsDriver ld) {
         return checkPerm(ld.getP(), "uts." + args[0].toLowerCase()) || args.length != 2;
     }
 
-    private boolean reqDeactivate(utsdriver ld) {
+    private boolean reqDeactivate(UtsDriver ld) {
         if (ld.isPlaying()) {
             generalMsg(ld.getP(), ChatColor.YELLOW, getLang("activate_offfirst"));
             return true;
@@ -422,11 +429,11 @@ class cmds implements CommandExecutor, TabCompleter {
     }
 
     void helpInfo(CommandSender sender, String s, String t) {
-        sender.sendMessage(helphead + s + helpformat + t);
+        sender.sendMessage(helpHead + s + helpFormat + t);
     }
 
     void helpMsg(CommandSender sender) {
-        sender.sendMessage(PURE_UTS_TITLE + helphead + "help <page>" + helpformat + getLang("help_show"));
+        sender.sendMessage(PURE_UTS_TITLE + helpHead + "help <page>" + helpFormat + getLang("help_show"));
     }
 
     @Override

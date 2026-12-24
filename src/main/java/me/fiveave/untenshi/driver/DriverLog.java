@@ -1,6 +1,8 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.driver;
 
 import com.bergerkiller.bukkit.tc.properties.TrainProperties;
+import me.fiveave.untenshi.command.UtsCommand;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -17,29 +19,29 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
 
-class driverlog implements CommandExecutor, TabCompleter {
+public class DriverLog implements CommandExecutor, TabCompleter {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         try {
             if (sender.isOp()) {
                 if (args.length == 1) {
-                    String trainname = args[0];
-                    utsvehicle lv = null;
+                    String trainName = args[0];
+                    UtsVehicle lv = null;
                     try {
-                        lv = vehicle.get(TrainProperties.get(trainname).getHolder());
+                        lv = vehicle.get(TrainProperties.get(trainName).getHolder());
                     } catch (Exception ignored) {
                     }
                     LocalDateTime myDateObj = LocalDateTime.now();
                     DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH:mm:ss:SS");
                     String timestamp = myDateObj.format(myFormatObj);
-                    if (lv != null && !lv.isBeinglogged()) {
-                        lv.setBeinglogged(true);
-                        startlog(sender, lv, timestamp);
-                    } else if (lv != null && lv.isBeinglogged()) {
-                        lv.setBeinglogged(false);
+                    if (lv != null && !lv.isBeingLogged()) {
+                        lv.setBeingLogged(true);
+                        startLog(sender, lv, timestamp);
+                    } else if (lv != null && lv.isBeingLogged()) {
+                        lv.setBeingLogged(false);
                     } else {
                         generalMsg(sender, ChatColor.RED, getLang("driverlog_notuts"));
                     }
@@ -47,7 +49,7 @@ class driverlog implements CommandExecutor, TabCompleter {
                     sender.sendMessage(PURE_UTS_TITLE + ChatColor.YELLOW + "[" + getLang("help_usage") + " " + ChatColor.GOLD + "/utslogger <vehicle>" + ChatColor.YELLOW + "]");
                 }
             } else {
-                cmds.noPerm(sender);
+                UtsCommand.noPerm(sender);
             }
         } catch (Exception e) {
             generalMsg(sender, ChatColor.RED, getLang("error"));
@@ -59,10 +61,10 @@ class driverlog implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> ta = new ArrayList<>();
         List<String> result = new ArrayList<>();
-        List<String> vehiclelist = new ArrayList<>();
-        vehicle.keySet().forEach(mg -> vehiclelist.add(mg.getProperties().getTrainName()));
+        List<String> vehicleList = new ArrayList<>();
+        vehicle.keySet().forEach(mg -> vehicleList.add(mg.getProperties().getTrainName()));
         if (args.length == 1) {
-            ta.addAll(vehiclelist);
+            ta.addAll(vehicleList);
         } else {
             ta.add("");
         }
@@ -74,39 +76,39 @@ class driverlog implements CommandExecutor, TabCompleter {
         return result;
     }
 
-    public void startlog(CommandSender sender, utsvehicle lv, String timestamp) throws IOException {
+    public void startLog(CommandSender sender, UtsVehicle lv, String timestamp) throws IOException {
         create(lv, timestamp);
         logging(sender, lv, timestamp);
         generalMsg(sender, ChatColor.GREEN, getLang("driverlog_on") + ChatColor.GRAY + " (" + lv.getTrain().getProperties().getTrainName() + ")");
     }
 
-    public void logging(CommandSender sender, utsvehicle lv, String timestamp) {
-        if (lv.getTrain() != null && lv.isBeinglogged()) {
+    public void logging(CommandSender sender, UtsVehicle lv, String timestamp) {
+        if (lv.getTrain() != null && lv.isBeingLogged()) {
             LocalDateTime myDateObj = LocalDateTime.now();
             DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("HH:mm:ss.SS");
-            String timestampnow = myDateObj.format(myFormatObj);
-            String s = String.format("%s,%1.2f,%d,%d,%d,%d", timestampnow, lv.getSpeed(), lv.getMascon(), lv.getBrake(), lv.getSpeedlimit(), lv.getSignallimit());
+            String timestampNow = myDateObj.format(myFormatObj);
+            String s = String.format("%s,%1.2f,%d,%d,%d,%d", timestampNow, lv.getSpeed(), lv.getMascon(), lv.getBrake(), lv.getSpeedLimit(), lv.getSignalLimit());
             try {
                 write(lv, timestamp, s);
                 Bukkit.getScheduler().runTaskLater(plugin, () -> logging(sender, lv, timestamp), TICK_DELAY);
             } catch (Exception e) {
-                lv.setBeinglogged(false);
+                lv.setBeingLogged(false);
                 generalMsg(sender, ChatColor.RED, getLang("driverlog_off") + ChatColor.GRAY + " (" + lv.getTrain().getProperties().getTrainName() + ")");
                 throw new RuntimeException(e);
             }
         } else {
-            lv.setBeinglogged(false);
+            lv.setBeingLogged(false);
             generalMsg(sender, ChatColor.RED, getLang("driverlog_off") + ChatColor.GRAY + " (" + lv.getTrain().getProperties().getTrainName() + ")");
         }
     }
 
-    public void create(utsvehicle lv, String timestamp) throws IOException {
+    public void create(UtsVehicle lv, String timestamp) throws IOException {
         File dir = new File(plugin.getDataFolder().getPath() + "/driverlogs");
         if (!dir.exists()) {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
         }
-        File file = new File(dir, lv.getTrain().getProperties().getTrainName() + "_" + timestamp.replaceAll(":", "_") + ".csv");
+        File file = new File(dir, lv.getTrain().getProperties().getTrainName() + "_" + timestamp.replace(":", "_") + ".csv");
         if (!file.exists() && file.createNewFile()) {
             BufferedWriter bw = new BufferedWriter(new FileWriter(file));
             bw.write("t,v,notch,brake,splim,silim");
@@ -114,10 +116,10 @@ class driverlog implements CommandExecutor, TabCompleter {
         }
     }
 
-    public void write(utsvehicle lv, String timestamp, String s) {
+    public void write(UtsVehicle lv, String timestamp, String s) {
         File dir = new File(plugin.getDataFolder().getPath() + "/driverlogs");
         if (dir.exists()) {
-            File file = new File(dir, lv.getTrain().getProperties().getTrainName() + "_" + timestamp.replaceAll(":", "_") + ".csv");
+            File file = new File(dir, lv.getTrain().getProperties().getTrainName() + "_" + timestamp.replace(":", "_") + ".csv");
             if (file.exists()) {
                 try {
                     BufferedWriter bw = new BufferedWriter(new FileWriter(file, true));

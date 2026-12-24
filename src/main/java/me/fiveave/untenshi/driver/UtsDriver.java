@@ -1,35 +1,36 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.driver;
 
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.entity.Player;
 
-import static me.fiveave.untenshi.cmds.getPConfig;
-import static me.fiveave.untenshi.main.driver;
+import static me.fiveave.untenshi.Main.driver;
+import static me.fiveave.untenshi.command.UtsCommand.getPConfig;
 
-class utsdriver {
+public class UtsDriver {
 
     private final Player p;
     private int points;
     private boolean playing;
     private boolean freemode;
     private boolean frozen;
-    private boolean allowatousage;
-    private utsvehicle lv;
+    private boolean allowAtoUsage;
+    private UtsVehicle lv;
 
     // Often shortened to "ld" (= listed driver)
-    utsdriver(Player p, Boolean freemode, Boolean allowatousage) {
+    public UtsDriver(Player p, Boolean freemode, Boolean allowAtoUsage) {
         this.p = p;
         this.setPlaying(false);
         this.setFrozen(false);
-        this.setAllowatousage(allowatousage);
+        this.setAllowAtoUsage(allowAtoUsage);
         this.setFreemode(freemode);
         this.setPoints(30);
         this.setLv(null);
     }
 
-    static utsdriver initDriver(Player p) {
-        utsdriver ld = driver.get(p);
+    public static UtsDriver initDriver(Player p) {
+        UtsDriver ld = driver.get(p);
         if (ld == null) {
-            ld = new utsdriver(p, getPConfig().getBoolean("players." + p.getUniqueId() + ".freemode"), getPConfig().getBoolean("players." + p.getUniqueId() + ".allowatousage"));
+            ld = new UtsDriver(p, getPConfig().getBoolean("players." + p.getUniqueId() + ".freemode"), getPConfig().getBoolean("players." + p.getUniqueId() + ".allowatousage"));
             driver.put(p, ld);
         }
         return ld;
@@ -67,23 +68,23 @@ class utsdriver {
         this.frozen = frozen;
     }
 
-    public boolean isAllowatousage() {
-        return allowatousage;
+    public boolean isAllowAtoUsage() {
+        return allowAtoUsage;
     }
 
-    public void setAllowatousage(boolean allowatousage) {
-        this.allowatousage = allowatousage;
+    public void setAllowAtoUsage(boolean allowAtoUsage) {
+        this.allowAtoUsage = allowAtoUsage;
     }
 
     public Player getP() {
         return p;
     }
 
-    public utsvehicle getLv() {
+    public UtsVehicle getLv() {
         return lv;
     }
 
-    public void setLv(utsvehicle lv) {
+    public void setLv(UtsVehicle lv) {
         this.lv = lv;
     }
 }

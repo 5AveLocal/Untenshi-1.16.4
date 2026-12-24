@@ -1,5 +1,6 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.command;
 
+import me.fiveave.untenshi.driver.UtsCommandUser;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -21,41 +22,41 @@ import org.bukkit.inventory.meta.BookMeta;
 
 import java.util.*;
 
-import static me.fiveave.untenshi.atosign.getLocFromString;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.cmds.noPerm;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.signcache.getSignFromLoc;
-import static me.fiveave.untenshi.signcache.isLocOfSign;
-import static me.fiveave.untenshi.utscmduser.initCmdUser;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.command.UtsCommand.noPerm;
+import static me.fiveave.untenshi.driver.UtsCommandUser.initCmdUser;
+import static me.fiveave.untenshi.sign.AtoSign.getLocFromString;
+import static me.fiveave.untenshi.sign.SignCache.getSignFromLoc;
+import static me.fiveave.untenshi.sign.SignCache.isLocOfSign;
 
-class setuputils implements CommandExecutor, TabCompleter, Listener {
+public class SetupUtilsCommand implements CommandExecutor, TabCompleter, Listener {
 
-    protected static HashMap<Player, ArrayList<String>> book1 = new HashMap<>();
-    protected static HashMap<Player, ArrayList<String>> book2 = new HashMap<>();
-    protected static HashMap<Player, BookMeta> tracebook = new HashMap<>();
+    protected static final HashMap<Player, ArrayList<String>> book1 = new HashMap<>();
+    protected static final HashMap<Player, ArrayList<String>> book2 = new HashMap<>();
+    protected static final HashMap<Player, BookMeta> traceBook = new HashMap<>();
 
     final List<String> alldirlist = Arrays.asList("b", "backwards", "d", "downwards", "e", "east", "f", "forward",
             "l", "left", "n", "ne", "none", "north", "northeast", "northwest", "nw", "r", "right",
             "s", "se", "south", "southeast", "southwest", "sw", "u", "upwards", "w", "west");
 
-    static void editPlaceSign(utscmduser cu, Block blk) {
+    public static void editPlaceSign(UtsCommandUser cu, Block blk) {
         Location loc = blk.getLocation();
         if (isLocOfSign(loc)) {
             Sign sign = getSignFromLoc(loc);
-            String signdir = cu.getSigndir();
-            Location signloc = cu.getSignloc();
+            String signdir = cu.getSignDir();
+            Location signLoc = cu.getSignLoc();
             if (sign != null) {
                 if (!signdir.equals("none")) {
                     sign.setLine(0, "[+train:" + signdir + "]");
                 } else {
                     sign.setLine(0, "[+train]");
                 }
-                sign.setLine(1, cu.getSigntype());
+                sign.setLine(1, cu.getSignType());
                 sign.setLine(2, "warn");
-                sign.setLine(3, signloc.getBlockX() + " " + signloc.getBlockY() + " " + signloc.getBlockZ());
+                sign.setLine(3, signLoc.getBlockX() + " " + signLoc.getBlockY() + " " + signLoc.getBlockZ());
                 sign.update();
-                cu.setSignplacing(false);
+                cu.setSignPlacing(false);
                 generalMsg(cu.getP(), ChatColor.GREEN, getLang("signsetsuccess"));
             }
         }
@@ -71,13 +72,13 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                 generalMsg(sender, ChatColor.RED, getLang("playeronlycmd"));
                 return true;
             }
-            if (!sender.hasPermission("uts.setuputils") && !sender.isOp()) {
+            if (!sender.hasPermission("uts.SetupUtilsCommand") && !sender.isOp()) {
                 noPerm(sender);
                 return true;
             }
             Player p = (Player) sender;
             initCmdUser(p);
-            utscmduser cu = cmduser.get(p);
+            UtsCommandUser cu = cmdUser.get(p);
             if (args.length > 0) {
                 switch (args[0].toLowerCase()) {
                     case "getsign":
@@ -86,11 +87,11 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                         Sign sign = getSignFromLoc(block.getLocation());
                         if (sign != null) {
                             switch (sign.getLine(1)) {
-                                case "speedsign":
+                                case "speedSign":
                                     try {
                                         Integer.parseInt(sign.getLine(2));
-                                        cu.setSigntype("speedsign");
-                                        cu.setSignloc(loc);
+                                        cu.setSignType("speedSign");
+                                        cu.setSignLoc(loc);
                                         generalMsg(p, ChatColor.GREEN, getLang("signselsuccess"));
                                         break;
                                     } catch (Exception ignored) {
@@ -98,8 +99,8 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                                     break;
                                 case "signalsign":
                                     if (sign.getLine(2).split(" ")[0].equals("set")) {
-                                        cu.setSigntype("signalsign");
-                                        cu.setSignloc(loc);
+                                        cu.setSignType("signalsign");
+                                        cu.setSignLoc(loc);
                                         generalMsg(p, ChatColor.GREEN, getLang("signselsuccess"));
                                         break;
                                     }
@@ -115,7 +116,7 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                         if (args.length > 1) {
                             boolean matchdir = alldirlist.contains(args[1].toLowerCase());
                             if (matchdir) {
-                                cu.setSigndir(args[1].toLowerCase());
+                                cu.setSignDir(args[1].toLowerCase());
                                 generalMsg(p, ChatColor.GREEN, getLang("signdirset"));
                             } else {
                                 generalMsg(p, ChatColor.RED, getLang("signdirwrong"));
@@ -126,9 +127,9 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                         }
                         break;
                     case "setsign":
-                        if (cu.getSignloc() != null && cu.getSigntype() != null && cu.getSigndir() != null) {
+                        if (cu.getSignLoc() != null && cu.getSignType() != null && cu.getSignDir() != null) {
                             generalMsg(p, ChatColor.YELLOW, getLang("signset5s"));
-                            cu.setSignplacing(true);
+                            cu.setSignPlacing(true);
                             waitPlaceSignClock(p, 0);
                         } else {
                             generalMsg(p, ChatColor.RED, getLang("signreqseldir"));
@@ -207,12 +208,12 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                                         ItemStack book2 = p.getInventory().getItemInMainHand();
                                         if (book2.getType().equals(Material.WRITABLE_BOOK)) {
                                             BookMeta bm = (BookMeta) book2.getItemMeta();
-                                            tracebook.put(p, bm);
+                                            traceBook.put(p, bm);
                                             generalMsg(p, ChatColor.GREEN, getLang("tracebookset"));
                                         }
                                         break;
                                     case "list": {
-                                        BookMeta bm = tracebook.get(p);
+                                        BookMeta bm = traceBook.get(p);
                                         if (bm != null) {
                                             p.sendMessage(UTS_HEAD + ChatColor.YELLOW + bm.getPageCount() + " " + getLang("bookaddloc2") + ChatColor.WHITE + " =");
                                             List<String> pages = bm.getPages();
@@ -234,7 +235,7 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
                                             generalMsg(p, ChatColor.RED, getLang("tracebookpagenull"));
                                             break;
                                         }
-                                        BookMeta bm = tracebook.get(p);
+                                        BookMeta bm = traceBook.get(p);
                                         if (bm != null) {
                                             List<String> pages = bm.getPages();
                                             try {
@@ -277,8 +278,8 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
     }
 
     void waitPlaceSignClock(Player p, int i) {
-        utscmduser cu = cmduser.get(p);
-        if (!cu.isSignplacing()) {
+        UtsCommandUser cu = cmdUser.get(p);
+        if (!cu.isSignPlacing()) {
             return;
         }
         final int l = i + 1;
@@ -286,15 +287,15 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
             Bukkit.getScheduler().runTaskLater(plugin, () -> waitPlaceSignClock(p, l), 1);
         } else {
             generalMsg(p, ChatColor.RED, getLang("signsettimeout"));
-            cu.setSignplacing(false);
+            cu.setSignPlacing(false);
         }
     }
 
     @EventHandler
     void onPlaceSign(BlockPlaceEvent e) {
         Player p = e.getPlayer();
-        utscmduser cu = cmduser.get(p);
-        if (cu != null && cu.isSignplacing()) {
+        UtsCommandUser cu = cmdUser.get(p);
+        if (cu != null && cu.isSignPlacing()) {
             Block blk = e.getBlockPlaced();
             BlockData bd = blk.getBlockData();
             e.setCancelled(true);
@@ -309,8 +310,8 @@ class setuputils implements CommandExecutor, TabCompleter, Listener {
     @EventHandler
     void onClickSign(PlayerInteractEvent e) {
         Player p = e.getPlayer();
-        utscmduser cu = cmduser.get(p);
-        if (cu != null && cu.isSignplacing()) {
+        UtsCommandUser cu = cmdUser.get(p);
+        if (cu != null && cu.isSignPlacing()) {
             Block blk = e.getClickedBlock();
             if (blk != null && isLocOfSign(blk.getLocation())) {
                 e.setCancelled(true);

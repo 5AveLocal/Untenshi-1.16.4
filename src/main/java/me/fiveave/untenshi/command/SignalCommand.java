@@ -1,6 +1,7 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.command;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -22,12 +23,12 @@ import java.util.Collections;
 import java.util.List;
 
 import static java.lang.Integer.parseInt;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.signalsign.*;
-import static me.fiveave.untenshi.signcache.*;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.sign.SignCache.*;
+import static me.fiveave.untenshi.sign.SignalSign.*;
 
-class signalcmd implements CommandExecutor, TabCompleter {
+public class SignalCommand implements CommandExecutor, TabCompleter {
 
     private static void resetSuccessCount(Block blk) {
         BlockData bd = blk.getBlockData();
@@ -43,7 +44,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
         }
     }
 
-    static boolean isIlClear(utsvehicle lv, ItemMeta mat, Location loc, boolean lossy) {
+    public static boolean isIlClear(UtsVehicle lv, ItemMeta mat, Location loc, boolean lossy) {
         if (mat instanceof BookMeta) {
             BookMeta bk = (BookMeta) mat;
             int pgcount = bk.getPageCount();
@@ -65,17 +66,17 @@ class signalcmd implements CommandExecutor, TabCompleter {
                 Location loc1 = getFullLoc(str, loc);
                 for (MinecartGroup mg2 : vehicle.keySet()) {
                     if ((lv == null || !mg2.equals(lv.getTrain())) && vehicle.get(mg2) != null) {
-                        utsvehicle lv2 = vehicle.get(mg2);
-                        // Get rsposlist (if not lossy)
+                        UtsVehicle lv2 = vehicle.get(mg2);
+                        // Get rsPosList (if not lossy)
                         if (!lossy) {
-                            Location[] rssign2locs = lv2.getRsposlist();
+                            Location[] rssign2locs = lv2.getRsPosList();
                             if (rssign2locs != null) {
                                 SignalOrderPtnResult result2 = getSignalOrderPtnResult(lv2);
                                 // Check for each location
                                 for (int j = 0; j < rssign2locs.length; j++) {
                                     Location location = rssign2locs[j];
                                     // Maximum is result.halfptnlen - 1, cannot exceed (else index not exist and value will be null)
-                                    int minno = Math.min(result2.halfptnlen - 1, Math.max(0, j - lv2.getRsoccupiedpos()));
+                                    int minno = Math.min(result2.halfptnlen - 1, Math.max(0, j - lv2.getRsOccupiedPos()));
                                     // Resettable sign signal of lv2 is supposed to be 0 km/h by resettable sign
                                     if (result2.ptnsisp[minno] == 0 && loc1.equals(location)) {
                                         return false;
@@ -83,8 +84,8 @@ class signalcmd implements CommandExecutor, TabCompleter {
                                 }
                             }
                         }
-                        // Get ilposoccupied
-                        Location[] il2posoccupied = lv2.getIlposoccupied();
+                        // Get ilPosOccupied
+                        Location[] il2posoccupied = lv2.getIlPosOccupied();
                         if (il2posoccupied != null) {
                             for (Location loc2 : il2posoccupied) {
                                 if (loc1.equals(loc2)) {
@@ -92,7 +93,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                                 }
                             }
                         }
-                        // Deleted get ilposlist because found to be useless
+                        // Deleted get ilPosList because found to be useless
                     }
                 }
             }
@@ -100,7 +101,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private static boolean tryItemIsIlClear(utsvehicle lv, Chest refchest, Location loc, boolean lossy, boolean findone) {
+    private static boolean tryItemIsIlClear(UtsVehicle lv, Chest refchest, Location loc, boolean lossy, boolean findone) {
         boolean isclear = false;
         if (refchest != null) {
             for (int itemno = 0; itemno < 27; itemno++) {
@@ -140,7 +141,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
                         case "warn":
                             Sign warn = getSignFromLoc(getFullLoc(inputpos, loc));
                             if (warn != null && warn.getLine(1).equals("signalsign")) {
-                                // lastsisign and lastsisp are for detecting signal change
+                                // lastSiSign and lastsisp are for detecting signal change
                                 String warnsi = warn.getLine(2).split(" ")[1];
                                 String warnsp = warn.getLine(2).split(" ")[2];
                                 signalmsg = signalName(warnsi);
@@ -224,7 +225,7 @@ class signalcmd implements CommandExecutor, TabCompleter {
         } else if (args.length == 5) {
             switch (args[3]) {
                 case "sign":
-                    ta.addAll(signalnamelist);
+                    ta.addAll(SIGNAL_NAME_LIST);
                     break;
                 case "getilclear":
                 case "getilclearlossy":

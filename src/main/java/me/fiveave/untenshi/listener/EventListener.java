@@ -1,7 +1,9 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.listener;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroupStore;
+import me.fiveave.untenshi.driver.UtsDriver;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -24,52 +26,52 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.Arrays;
 
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.motion.noFreemodeOrATO;
-import static me.fiveave.untenshi.sounds.trainSound;
-import static me.fiveave.untenshi.utsdriver.initDriver;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.audio.Sounds.trainSound;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.driver.UtsDriver.initDriver;
+import static me.fiveave.untenshi.motion.MotionController.noFreemodeOrATO;
 
-class events implements Listener {
+public class EventListener implements Listener {
 
-    static void toEB(utsvehicle lv) {
-        if (lv.getLd() != null && noFreemodeOrATO(lv.getLd()) && lv.getBrake() != 9 && lv.getSpeed() > 20 && lv.getAtsforced() != 2 && lv.getAtsping() == 0) {
+    public static void toEB(UtsVehicle lv) {
+        if (lv.getLd() != null && noFreemodeOrATO(lv.getLd()) && lv.getBrake() != 9 && lv.getSpeed() > 20 && lv.getAtsForced() != 2 && lv.getAtspPing() == 0) {
             // Misuse EB
             pointCounter(lv.getLd(), ChatColor.YELLOW, getLang("eb_misuse") + " ", -5, "");
         }
         lv.setMascon(0);
         lv.setBrake(9);
-        lv.setAtsforced(1);
+        lv.setAtsForced(1);
         trainSound(lv, "ebbutton");
     }
 
-    static void toB8(utsvehicle lv) {
+    public static void toB8(UtsVehicle lv) {
         lv.setMascon(0);
         lv.setBrake(8);
     }
 
-    static void hornPedalAction(utsvehicle lv) {
+    public static void hornPedalAction(UtsVehicle lv) {
         hornLoop(lv, 0);
     }
 
-    static void hornLoop(utsvehicle lv, int i) {
+    public static void hornLoop(UtsVehicle lv, int i) {
         if (i < 3) {
             trainSound(lv, "hornpedal");
             Bukkit.getScheduler().runTaskLater(plugin, () -> hornLoop(lv, i + 1), 2);
         }
     }
 
-    static void switchBack(utsvehicle lv) {
-        utsdriver ld = lv.getLd();
+    public static void switchBack(UtsVehicle lv) {
+        UtsDriver ld = lv.getLd();
         if (lv.getSpeed() == 0) {
             MinecartGroup mg = lv.getTrain();
             mg.reverse();
-            if (lv.getAtodest() != null && lv.getAtospeed() != -1) {
-                lv.setAtodest(null);
-                lv.setAtospeed(-1);
+            if (lv.getAtoDest() != null && lv.getAtoSpeed() != -1) {
+                lv.setAtoDest(null);
+                lv.setAtoSpeed(-1);
                 generalMsg(ld.getP(), ChatColor.GOLD, getLang("ato_patterncancel"));
             }
-            String dirtext = lv.getTrain().head().equals(lv.getDriverseat()) ? getLang("dir_front") : getLang("dir_back");
+            String dirtext = lv.getTrain().head().equals(lv.getDriverSeat()) ? getLang("dir_front") : getLang("dir_back");
             generalMsg(ld.getP(), ChatColor.YELLOW, getLang("sb_success") + ChatColor.GRAY + " (" + dirtext + " / " + getLang("dir_" + mg.head().getDirection().toString().toLowerCase()) + ")");
             trainSound(lv, "sblever");
         } else {
@@ -77,28 +79,28 @@ class events implements Listener {
         }
     }
 
-    static void doorControls(utsvehicle lv, Boolean open) {
-        utsdriver ld = lv.getLd();
+    public static void doorControls(UtsVehicle lv, Boolean open) {
+        UtsDriver ld = lv.getLd();
         if (open) {
             if (lv.getSpeed() > 0.0) {
                 generalMsg(ld, ChatColor.YELLOW, getLang("door_openinmotion"));
                 return;
             }
-            if (lv.isFixstoppos() || lv.isReqstopping()) {
+            if (lv.isFixStopPos() || lv.isReqStopping()) {
                 generalMsg(ld, ChatColor.YELLOW, getLang("stoppos_reqfix"));
                 return;
             }
-            lv.setDoordiropen(true);
-            lv.setDoorconfirm(false);
+            lv.setDoorDirOpen(true);
+            lv.setDoorConfirm(false);
         } else {
-            lv.setDoordiropen(false);
-            lv.setDoorconfirm(false);
+            lv.setDoorDirOpen(false);
+            lv.setDoorConfirm(false);
         }
         trainSound(lv, "doorbutton");
     }
 
     // Simplify
-    protected static ItemStack getItem(Material m, ChatColor color, String name) {
+    public static ItemStack getItem(Material m, ChatColor color, String name) {
         ItemStack wand = new ItemStack(m, 1);
         ItemMeta wanditm = wand.getItemMeta();
         if (wanditm != null) {
@@ -107,7 +109,7 @@ class events implements Listener {
             wand.setItemMeta(wanditm);
             // Enchantment.DURABILITY was removed in MC 1.20.5; the field that
             // replaced it (UNBREAKING) doesn't exist in 1.16.4 spigot-api which
-            // this plugin compiles against. Resolve by namespaced key at runtime —
+            // this plugin compiles against. Resolve by namespaced key at runtime  E
             // works on every Bukkit version since 1.13.
             Enchantment unbreaking = Enchantment.getByKey(org.bukkit.NamespacedKey.minecraft("unbreaking"));
             if (unbreaking == null) {
@@ -121,68 +123,68 @@ class events implements Listener {
         return wand;
     }
 
-    protected static ItemStack upWand() {
+    public static ItemStack upWand() {
         return getItem(Material.STONE_AXE, ChatColor.RED, getLang("item_upwand"));
     }
 
-    protected static ItemStack nWand() {
+    public static ItemStack nWand() {
         return getItem(Material.IRON_AXE, ChatColor.YELLOW, getLang("item_nwand"));
     }
 
-    protected static ItemStack downWand() {
+    public static ItemStack downWand() {
         return getItem(Material.DIAMOND_AXE, ChatColor.GREEN, getLang("item_downwand"));
     }
 
-    protected static ItemStack leftWand() {
+    public static ItemStack leftWand() {
         return getItem(Material.DIAMOND_SHOVEL, ChatColor.GREEN, getLang("item_leftwand"));
     }
 
-    protected static ItemStack rightWand() {
+    public static ItemStack rightWand() {
         return getItem(Material.STONE_SHOVEL, ChatColor.RED, getLang("item_rightwand"));
     }
 
-    protected static ItemStack doorButton() {
+    public static ItemStack doorButton() {
         return getItem(Material.IRON_TRAPDOOR, ChatColor.GOLD, getLang("item_doorbutton"));
     }
 
-    protected static ItemStack sbLever() {
+    public static ItemStack sbLever() {
         return getItem(Material.LEVER, ChatColor.YELLOW, getLang("item_sblever"));
     }
 
-    protected static ItemStack ebButton() {
+    public static ItemStack ebButton() {
         return getItem(Material.STONE_BUTTON, ChatColor.DARK_RED, getLang("item_ebbutton"));
     }
 
-    protected static ItemStack hornPedal() {
+    public static ItemStack hornPedal() {
         return getItem(Material.HEAVY_WEIGHTED_PRESSURE_PLATE, ChatColor.YELLOW, getLang("item_hornpedal"));
     }
 
-    private static void downWandAction(utsvehicle lv) {
+    private static void downWandAction(UtsVehicle lv) {
         // No ATS-P run or ATS-P Service brake run but in EB
-        if ((lv.getAtsping() == 0 || (lv.getAtsping() == 1 && lv.getBrake() == 9)) && (lv.getDooropen() == 0 || lv.getDooropen() > 0 && lv.getBrake() > 0)) {
-            if (lv.getMascon() < 5 && (lv.isTwohandled() || lv.getBrake() == 0)) {
+        if ((lv.getAtspPing() == 0 || (lv.getAtspPing() == 1 && lv.getBrake() == 9)) && (lv.getDoorOpen() == 0 || lv.getDoorOpen() > 0 && lv.getBrake() > 0)) {
+            if (lv.getMascon() < 5 && (lv.isTwoHandled() || lv.getBrake() == 0)) {
                 lv.setMascon(lv.getMascon() + 1);
-            } else if (!lv.isTwohandled() && lv.getBrake() > 0) {
+            } else if (!lv.isTwoHandled() && lv.getBrake() > 0) {
                 lv.setBrake(lv.getBrake() - 1);
             }
-            lv.setAtsforced(0);
+            lv.setAtsForced(0);
             trainSound(lv, "mascon");
         }
     }
 
-    private static void nWandAction(utsvehicle lv) {
-        if (lv.getAtsping() == 0) {
+    private static void nWandAction(UtsVehicle lv) {
+        if (lv.getAtspPing() == 0) {
             lv.setBrake(0);
             lv.setMascon(0);
-            lv.setAtsforced(0);
+            lv.setAtsForced(0);
             trainSound(lv, "mascon");
         }
     }
 
-    private static void upWandAction(utsvehicle lv) {
+    private static void upWandAction(UtsVehicle lv) {
         if (lv.getMascon() > 0) {
             lv.setMascon(lv.getMascon() - 1);
-        } else if (!lv.isTwohandled()) {
+        } else if (!lv.isTwoHandled()) {
             if (lv.getBrake() < 8) {
                 lv.setBrake(lv.getBrake() + 1);
             } else {
@@ -193,16 +195,16 @@ class events implements Listener {
         trainSound(lv, "mascon");
     }
 
-    private static void leftWandAction(utsvehicle lv) {
+    private static void leftWandAction(UtsVehicle lv) {
         // No ATS-P run or ATS-P Service brake run but in EB
-        if ((lv.getAtsping() == 0 || (lv.getAtsping() == 1 && lv.getBrake() == 9)) && lv.getBrake() > 0) {
+        if ((lv.getAtspPing() == 0 || (lv.getAtspPing() == 1 && lv.getBrake() == 9)) && lv.getBrake() > 0) {
             lv.setBrake(lv.getBrake() - 1);
-            lv.setAtsforced(0);
+            lv.setAtsForced(0);
             trainSound(lv, "mascon");
         }
     }
 
-    private static void rightWandAction(utsvehicle lv) {
+    private static void rightWandAction(UtsVehicle lv) {
         if (lv.getBrake() < 8) {
             lv.setBrake(lv.getBrake() + 1);
             trainSound(lv, "mascon");
@@ -218,12 +220,12 @@ class events implements Listener {
         Player p = event.getPlayer();
         Action ac = event.getAction();
         ItemStack item = event.getItem();
-        utsdriver ld = initDriver(p);
-        utsvehicle lv = ld.getLv();
+        UtsDriver ld = initDriver(p);
+        UtsVehicle lv = ld.getLv();
         // Main Part
         if ((ac.equals(Action.LEFT_CLICK_AIR) || ac.equals(Action.LEFT_CLICK_BLOCK) || ac.equals(Action.RIGHT_CLICK_AIR) || ac.equals(Action.RIGHT_CLICK_BLOCK)) && item != null && ld.isPlaying() && !ld.isFrozen()) {
             // Either not in ATO mode, or ATO mode with EB
-            if ((lv.getAtodest() == null || lv.getAtsforced() == 1) && lv.getAtsforced() != 2) {
+            if ((lv.getAtoDest() == null || lv.getAtsForced() == 1) && lv.getAtsForced() != 2) {
                 if (upWand().equals(item)) {
                     upWandAction(lv);
                     event.setCancelled(true);
@@ -251,14 +253,14 @@ class events implements Listener {
             }
             if (doorButton().equals(item)) {
                 event.setCancelled(true);
-                boolean rev = lv.isDoordiropen();
+                boolean rev = lv.isDoorDirOpen();
                 doorControls(lv, !rev);
             }
             if (sbLever().equals(item)) {
                 switchBack(lv);
                 event.setCancelled(true);
             }
-            if (ebButton().equals(item) && lv.getAtsforced() != 2) {
+            if (ebButton().equals(item) && lv.getAtsForced() != 2) {
                 toEB(lv);
                 event.setCancelled(true);
             }
@@ -271,13 +273,13 @@ class events implements Listener {
             MinecartGroup mg = MinecartGroupStore.get(event.getVehicle());
             mg.getProperties().getOwners().forEach(s -> {
                 Player p = Bukkit.getPlayer(s);
-                utsdriver ld = driver.get(p);
-                utsvehicle lv = ld.getLv();
+                UtsDriver ld = driver.get(p);
+                UtsVehicle lv = ld.getLv();
                 if (lv != null && ld.isPlaying() && lv.getSpeed() != 0) {
                     double spd = lv.getSpeed();
                     toEB(lv);
                     lv.setCurrent(0);
-                    lv.setBcpressure(480);
+                    lv.setBcPressure(480);
                     lv.setSpeed(0);
                     pointCounter(ld, ChatColor.YELLOW, getLang("collidebuffer") + " ", -10, " " + String.format("%.0f km/h", spd));
                 }
@@ -297,7 +299,7 @@ class events implements Listener {
     @EventHandler
     void onClickItem(InventoryClickEvent event) {
         Player p = (Player) event.getWhoClicked();
-        utsdriver ld = initDriver(p);
+        UtsDriver ld = initDriver(p);
         if (ld.isPlaying()) {
             event.setCancelled(true);
         }
@@ -328,9 +330,9 @@ class events implements Listener {
     void onRotateItemFrame(PlayerInteractEntityEvent event) {
         Player p = event.getPlayer();
         Entity e = event.getRightClicked();
-        utsdriver ld = driver.get(p);
+        UtsDriver ld = driver.get(p);
         if (ld != null && ld.isPlaying() && e.getType().equals(EntityType.ITEM_FRAME)) {
-            utsvehicle lv = ld.getLv();
+            UtsVehicle lv = ld.getLv();
             if (lv != null) {
                 event.setCancelled(true);
             }
@@ -343,9 +345,9 @@ class events implements Listener {
         Entity e2 = event.getEntity();
         if (e1.getType().equals(EntityType.PLAYER)) {
             Player p = (Player) e1;
-            utsdriver ld = driver.get(p);
+            UtsDriver ld = driver.get(p);
             if (ld != null && ld.isPlaying() && e2.getType().equals(EntityType.ITEM_FRAME)) {
-                utsvehicle lv = ld.getLv();
+                UtsVehicle lv = ld.getLv();
                 if (lv != null) {
                     event.setCancelled(true);
                 }
@@ -357,7 +359,7 @@ class events implements Listener {
         // Prevent player leaving affecting playing status
     void onLeave(PlayerQuitEvent event) {
         Player p = event.getPlayer();
-        utsdriver ld = initDriver(p);
+        UtsDriver ld = initDriver(p);
         if (ld.isPlaying()) {
             restoreInitLd(ld);
         }
@@ -370,8 +372,8 @@ class events implements Listener {
         Player p = event.getPlayer();
         String uuid = p.getUniqueId().toString();
         // If have inventory data on joining (due to crash occurred before)
-        if (invdata.dataconfig.contains(uuid)) {
-            utsdriver ld = initDriver(p);
+        if (invData.dataConfig.contains(uuid)) {
+            UtsDriver ld = initDriver(p);
             retrieveInv(ld);
         }
     }

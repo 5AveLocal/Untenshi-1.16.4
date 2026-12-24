@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.sign;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartMember;
@@ -7,6 +7,7 @@ import com.bergerkiller.bukkit.tc.events.SignChangeActionEvent;
 import com.bergerkiller.bukkit.tc.signactions.SignAction;
 import com.bergerkiller.bukkit.tc.signactions.SignActionType;
 import com.bergerkiller.bukkit.tc.utils.SignBuildOptions;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -17,46 +18,46 @@ import java.util.Arrays;
 
 import static java.lang.Double.parseDouble;
 import static java.lang.Integer.parseInt;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.events.toB8;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.stoppos.curveRailPosFix;
-import static me.fiveave.untenshi.utsvehicle.initVehicle;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.listener.EventListener.toB8;
+import static me.fiveave.untenshi.sign.StopPositionSign.curveRailPosFix;
+import static me.fiveave.untenshi.vehicle.UtsVehicle.initVehicle;
 
-class atosign extends SignAction {
+public class AtoSign extends SignAction {
 
-    static void atoSignStopTime(utsvehicle lv, int val) {
-        lv.setAtoautodep(val >= 0 && (lv.getLd() == null || lv.getLd().isAllowatousage()));
-        lv.setAtostoptime(Math.abs(val * TICKS_IN_1_S));
+    public static void atoSignStopTime(UtsVehicle lv, int val) {
+        lv.setAtoAutoDep(val >= 0 && (lv.getLd() == null || lv.getLd().isAllowAtoUsage()));
+        lv.setAtoStopTime(Math.abs(val * TICKS_IN_1_S));
         generalMsg(lv.getLd(), ChatColor.GOLD, getLang("ato_detectstoptime"));
     }
 
-    static void atoSignDefault(utsvehicle lv, double val, double[] loc) {
-        if (lv.getLd() == null || lv.getLd().isAllowatousage()) {
+    public static void atoSignDefault(UtsVehicle lv, double val, double[] loc) {
+        if (lv.getLd() == null || lv.getLd().isAllowAtoUsage()) {
             lv.setOverrun(false);
             // Direct or indirect pattern?
-            lv.setAtopisdirect(val < 0);
-            lv.setAtospeed(Math.abs(val));
+            lv.setAtoPIsDirect(val < 0);
+            lv.setAtoSpeed(Math.abs(val));
             curveRailPosFix(lv, loc);
-            lv.setAtodest(new Location(lv.getSavedworld(), loc[0], loc[1], loc[2]));
+            lv.setAtoDest(new Location(lv.getSavedWorld(), loc[0], loc[1], loc[2]));
             generalMsg(lv.getLd(), ChatColor.GOLD, getLang("ato_detectpattern"));
         }
     }
 
-    static void atoSignDir(utsvehicle lv, MinecartGroup mg, MinecartMember<?> mm, String dir, SignActionEvent cartevent) {
+    public static void atoSignDir(UtsVehicle lv, MinecartGroup mg, MinecartMember<?> mm, String dir, SignActionEvent cartEvent) {
         BlockFace bf = BlockFace.valueOf(dir.toUpperCase());
         if (mm.getDirection().getOppositeFace().equals(bf)) {
             mg.reverse();
-            lv.setDriverseat(mg.head());
+            lv.setDriverSeat(mg.head());
             generalMsg(lv.getLd(), ChatColor.GOLD, getLang("dir_info") + " " + getLang("dir_" + mg.head().getDirection().toString().toLowerCase()));
-            if (cartevent != null) {
-                cartevent.setLevers(true);
-                Bukkit.getScheduler().runTaskLater(plugin, () -> cartevent.setLevers(false), 4);
+            if (cartEvent != null) {
+                cartEvent.setLevers(true);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> cartEvent.setLevers(false), 4);
             }
         }
     }
 
-    static void getLocFromString(String s, Location signloc, double[] loc) {
+    public static void getLocFromString(String s, Location signLoc, double[] loc) {
         String[] sloc = s.split(" ");
         for (int a = 0; a <= 2; a++) {
             String strloc = sloc[a];
@@ -67,13 +68,13 @@ class atosign extends SignAction {
                 double coord;
                 switch (a) {
                     case 0:
-                        coord = useactualcoord ? signloc.getX() : signloc.getBlockX() + 0.5;
+                        coord = useactualcoord ? signLoc.getX() : signLoc.getBlockX() + 0.5;
                         break;
                     case 1:
-                        coord = useactualcoord ? signloc.getY() : signloc.getBlockY();
+                        coord = useactualcoord ? signLoc.getY() : signLoc.getBlockY();
                         break;
                     default: // 2
-                        coord = useactualcoord ? signloc.getZ() : signloc.getBlockZ() + 0.5;
+                        coord = useactualcoord ? signLoc.getZ() : signLoc.getBlockZ() + 0.5;
                         break;
                 }
                 loc[a] = coord + offset;
@@ -90,49 +91,49 @@ class atosign extends SignAction {
     }
 
     @Override
-    public void execute(SignActionEvent cartevent) {
+    public void execute(SignActionEvent cartEvent) {
         try {
-            if (cartevent.hasRailedMember() && cartevent.isPowered()) {
+            if (cartEvent.hasRailedMember() && cartEvent.isPowered()) {
                 // For each passenger on cart
-                MinecartGroup mg = cartevent.getGroup();
-                MinecartMember<?> mm = cartevent.getMember();
-                utsvehicle lv = vehicle.get(mg);
+                MinecartGroup mg = cartEvent.getGroup();
+                MinecartMember<?> mm = cartEvent.getMember();
+                UtsVehicle lv = vehicle.get(mg);
                 // Register train if not yet
-                if (lv == null && cartevent.getLine(2).equals("reg")) {
+                if (lv == null && cartEvent.getLine(2).equals("reg")) {
                     initVehicle(mg);
-                    utsvehicle lv2 = vehicle.get(mg);
+                    UtsVehicle lv2 = vehicle.get(mg);
                     toB8(lv2);
                 } else if (lv != null && lv.getTrain() != null) {
-                    switch (cartevent.getLine(2)) {
+                    switch (cartEvent.getLine(2)) {
                         case "reg":
                             // Do nothing, train is already registered
                             break;
                         case "stoptime":
-                            if (cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON)) {
-                                int val = parseInt(cartevent.getLine(3));
+                            if (cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON)) {
+                                int val = parseInt(cartEvent.getLine(3));
                                 atoSignStopTime(lv, val);
                             }
                             break;
                         case "dir":
                             // Only activate if train is stopped
-                            if (lv.getSpeed() == 0 && (lv.getLd() == null || lv.getLd().isAllowatousage())) {
-                                atoSignDir(lv, mg, mm, cartevent.getLine(3), cartevent);
+                            if (lv.getSpeed() == 0 && (lv.getLd() == null || lv.getLd().isAllowAtoUsage())) {
+                                atoSignDir(lv, mg, mm, cartEvent.getLine(3), cartEvent);
                             }
                             break;
                         case "stopaction":
-                            if (cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON)) {
+                            if (cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON)) {
                                 double[] loc = new double[3];
-                                getLocFromString(cartevent.getLine(3), cartevent.getLocation(), loc);
-                                lv.setStopactionpos(new Location(cartevent.getWorld(), loc[0], loc[1], loc[2]));
+                                getLocFromString(cartEvent.getLine(3), cartEvent.getLocation(), loc);
+                                lv.setStopActionPos(new Location(cartEvent.getWorld(), loc[0], loc[1], loc[2]));
                                 generalMsg(lv.getLd(), ChatColor.GOLD, getLang("ato_detectstopaction"));
                             }
                             break;
                         default:
                             // Only activate if train is not overrun
-                            if (!lv.isOverrun() && cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && (lv.getLd() == null || lv.getLd().isAllowatousage())) {
-                                double val = parseDouble(cartevent.getLine(2));
+                            if (!lv.isOverrun() && cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && (lv.getLd() == null || lv.getLd().isAllowAtoUsage())) {
+                                double val = parseDouble(cartEvent.getLine(2));
                                 double[] loc = new double[3];
-                                getLocFromString(cartevent.getLine(3), cartevent.getLocation(), loc);
+                                getLocFromString(cartEvent.getLine(3), cartEvent.getLocation(), loc);
                                 atoSignDefault(lv, val, loc);
                             }
                             break;

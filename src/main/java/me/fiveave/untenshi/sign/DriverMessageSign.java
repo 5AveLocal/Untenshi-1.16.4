@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.sign;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.events.SignActionEvent;
@@ -6,6 +6,8 @@ import com.bergerkiller.bukkit.tc.events.SignChangeActionEvent;
 import com.bergerkiller.bukkit.tc.signactions.SignAction;
 import com.bergerkiller.bukkit.tc.signactions.SignActionType;
 import com.bergerkiller.bukkit.tc.utils.SignBuildOptions;
+import me.fiveave.untenshi.driver.UtsDriver;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -13,13 +15,13 @@ import org.bukkit.block.Block;
 import org.bukkit.block.CommandBlock;
 import org.bukkit.entity.Player;
 
-import static me.fiveave.untenshi.atosign.getLocFromString;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.signcache.getFullLoc;
-import static me.fiveave.untenshi.signcache.signImproper;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.sign.AtoSign.getLocFromString;
+import static me.fiveave.untenshi.sign.SignCache.getFullLoc;
+import static me.fiveave.untenshi.sign.SignCache.signImproper;
 
-class drivermsg extends SignAction {
+public class DriverMessageSign extends SignAction {
 
     @Override
     public boolean match(SignActionEvent info) {
@@ -27,20 +29,20 @@ class drivermsg extends SignAction {
     }
 
     @Override
-    public void execute(SignActionEvent cartevent) {
-        if (cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartevent.hasRailedMember() && cartevent.isPowered()) {
-            MinecartGroup mg = cartevent.getGroup();
-            String l3 = cartevent.getLine(2);
-            String l4 = cartevent.getLine(3);
-            utsvehicle lv = vehicle.get(mg);
+    public void execute(SignActionEvent cartEvent) {
+        if (cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartEvent.hasRailedMember() && cartEvent.isPowered()) {
+            MinecartGroup mg = cartEvent.getGroup();
+            String l3 = cartEvent.getLine(2);
+            String l4 = cartEvent.getLine(3);
+            UtsVehicle lv = vehicle.get(mg);
             if (lv != null) {
-                utsdriver ld = lv.getLd();
+                UtsDriver ld = lv.getLd();
                 // Only if train has driver
                 if (ld != null) {
                     Player p = ld.getP();
-                    Location eventloc = cartevent.getLocation();
-                    Location loc = getFullLoc(l4, eventloc);
-                    Block b = cartevent.getWorld().getBlockAt(loc);
+                    Location eventLoc = cartEvent.getLocation();
+                    Location loc = getFullLoc(l4, eventLoc);
+                    Block b = cartEvent.getWorld().getBlockAt(loc);
                     if (b.getState() instanceof CommandBlock) {
                         CommandBlock cb = (CommandBlock) b.getState();
                         String s = cb.getCommand();
@@ -52,7 +54,7 @@ class drivermsg extends SignAction {
                                 Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "tellraw " + p.getName() + " [{\"text\":\"" + UTS_HEAD + "\"}," + s + "]");
                                 break;
                             default:
-                                signImproper(eventloc, ld);
+                                signImproper(eventLoc, ld);
                                 break;
                         }
                     }

@@ -1,7 +1,8 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.sign;
 
 import com.bergerkiller.bukkit.coasters.tracks.TrackNode;
 import com.bergerkiller.bukkit.coasters.tracks.TrackNodeSign;
+import me.fiveave.untenshi.driver.UtsDriver;
 import org.bukkit.*;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
@@ -14,12 +15,12 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
-import static me.fiveave.untenshi.atosign.getLocFromString;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.motion.getNearestTrackNode;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.motion.MotionController.getNearestTrackNode;
+import static me.fiveave.untenshi.sign.AtoSign.getLocFromString;
 
-public class signcache {
+public class SignCache {
 
     private static final HashMap<Location, Sign> locsignmap = new HashMap<>();
     private static final ArrayList<Location> locnonsignlist = new ArrayList<>();
@@ -27,7 +28,7 @@ public class signcache {
     private static final HashMap<Location, Location> realreflocmap = new HashMap<>();
     private static final HashMap<Location, Location> actualrefposmap = new HashMap<>();
 
-    static Location getRealSignLoc(Location loc) {
+    public static Location getRealSignLoc(Location loc) {
         // For Sign.getLocation() only, use getRealRefLoc() for others
         World w = loc.getWorld();
         Location retloc = realsignlocmap.get(loc);
@@ -35,7 +36,7 @@ public class signcache {
             return retloc;
         }
         if (tcc != null && tcc.isEnabled() && w != null && !isLocOfSign(loc)) {
-            // From cartevent to real location conversion
+            // From cartEvent to real location conversion
             TrackNode tn = getNearestTrackNode(w, loc.getX() + 0.5, loc.getY(), loc.getZ() + 0.5);
             retloc = tn == null ? loc : tn.getPosition().toLocation(w);
             realsignlocmap.put(loc, retloc);
@@ -46,7 +47,7 @@ public class signcache {
         return retloc;
     }
 
-    static Location getRealRefLoc(Location loc) {
+    public static Location getRealRefLoc(Location loc) {
         // For non-Sign.getLocation(), use getRealSignLoc() for Sign.getLocation()
         World w = loc.getWorld();
         Location retloc = realreflocmap.get(loc);
@@ -54,7 +55,7 @@ public class signcache {
             return retloc;
         }
         if (tcc != null && tcc.isEnabled() && w != null && !isLocOfSign(loc)) {
-            // From cartevent to real location conversion
+            // From cartEvent to real location conversion
             TrackNode tn = getNearestTrackNode(w, loc.getX(), loc.getY(), loc.getZ());
             retloc = tn == null ? loc : tn.getPosition().toLocation(w);
             realreflocmap.put(loc, retloc);
@@ -65,7 +66,7 @@ public class signcache {
         return loc;
     }
 
-    static void updateSignalsIfChanged(Location loc, String str) {
+    public static void updateSignalsIfChanged(Location loc, String str) {
         if (locsignmap.containsKey(loc)) {
             Sign sign = locsignmap.get(loc);
             if (sign != null && sign.getLine(1).equals("signalsign") && !sign.getLine(2).equals(str)) {
@@ -97,7 +98,7 @@ public class signcache {
         }
     }
 
-    static boolean isLocOfSign(Location loc) {
+    public static boolean isLocOfSign(Location loc) {
         if (locnonsignlist.contains(loc)) {
             return false;
         } else if (locsignmap.containsKey(loc)) {
@@ -108,7 +109,7 @@ public class signcache {
         }
     }
 
-    static Sign getSignFromLoc(Location loc) {
+    public static Sign getSignFromLoc(Location loc) {
         Sign sign;
         if (locnonsignlist.contains(loc)) {
             return null;
@@ -133,7 +134,7 @@ public class signcache {
     }
 
     // Clear sign cache on reload
-    static void clearCaches() {
+    public static void clearCaches() {
         locsignmap.clear();
         locnonsignlist.clear();
         realsignlocmap.clear();
@@ -142,20 +143,20 @@ public class signcache {
     }
 
     // Get location from string
-    static Location getFullLoc(String loctext, Location signloc) {
+    public static Location getFullLoc(String loctext, Location signLoc) {
         double[] newloc = new double[3];
-        getLocFromString(loctext, signloc, newloc);
-        return new Location(signloc.getWorld(), newloc[0], newloc[1], newloc[2]);
+        getLocFromString(loctext, signLoc, newloc);
+        return new Location(signLoc.getWorld(), newloc[0], newloc[1], newloc[2]);
     }
 
     // Get chest from sign
-    static Chest getChestFromLoc(Location loc) {
+    public static Chest getChestFromLoc(Location loc) {
         BlockState bl = loc.getBlock().getState();
         return bl instanceof Chest ? (Chest) bl : null;
     }
 
     // Get rail position from sign
-    static Location getActualRefPos(Location loc) {
+    public static Location getActualRefPos(Location loc) {
         Location retloc = actualrefposmap.get(loc);
         if (retloc != null) {
             return retloc;
@@ -202,7 +203,7 @@ public class signcache {
         return retloc;
     }
 
-    static void signImproper(Location loc, utsdriver ld) {
+    public static void signImproper(Location loc, UtsDriver ld) {
         String s = UTS_HEAD + ChatColor.RED + getLang("signimproper") + " (" + loc.getX() + " " + loc.getY() + " " + loc.getZ() + ")";
         if (ld != null && ld.getP() != null) {
             ld.getP().sendMessage(s);
@@ -210,7 +211,7 @@ public class signcache {
         Bukkit.getConsoleSender().sendMessage(s);
     }
 
-    static boolean limitSpeedIncorrect(CommandSender p, int speedlimit) {
+    public static boolean limitSpeedIncorrect(CommandSender p, int speedlimit) {
         if (speedlimit < 0 || Math.floorMod(speedlimit, 5) != 0 || speedlimit > MAX_SPEED) {
             if (p != null) {
                 generalMsg(p, ChatColor.RED, getLang("argwrong"));
@@ -221,11 +222,11 @@ public class signcache {
     }
 
     // Get sign from node from location
-    static Sign getTcCoastersSign(Location signloc) {
+    public static Sign getTcCoastersSign(Location signLoc) {
         Sign sign = null;
         // Using Sign.getLocation() will truncate values
         if (tcc != null && tcc.isEnabled()) {
-            TrackNode tn = getNearestTrackNode(signloc.getWorld(), signloc.getX(), signloc.getY(), signloc.getZ());
+            TrackNode tn = getNearestTrackNode(signLoc.getWorld(), signLoc.getX(), signLoc.getY(), signLoc.getZ());
             if (tn != null) {
                 TrackNodeSign[] tnsigns = tn.getSigns();
                 if (tnsigns.length > 0) {

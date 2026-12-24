@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.sign;
 
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.events.SignActionEvent;
@@ -6,6 +6,7 @@ import com.bergerkiller.bukkit.tc.events.SignChangeActionEvent;
 import com.bergerkiller.bukkit.tc.signactions.SignAction;
 import com.bergerkiller.bukkit.tc.signactions.SignActionType;
 import com.bergerkiller.bukkit.tc.utils.SignBuildOptions;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -21,23 +22,23 @@ import java.util.List;
 import java.util.Objects;
 
 import static java.lang.Integer.parseInt;
-import static me.fiveave.untenshi.atosign.getLocFromString;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.motion.minSpeedLimit;
-import static me.fiveave.untenshi.signalcmd.isIlClear;
-import static me.fiveave.untenshi.signcache.*;
-import static me.fiveave.untenshi.utsvehicle.initVehicle;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.SignalCommand.isIlClear;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.motion.MotionController.minSpeedLimit;
+import static me.fiveave.untenshi.sign.AtoSign.getLocFromString;
+import static me.fiveave.untenshi.sign.SignCache.*;
+import static me.fiveave.untenshi.vehicle.UtsVehicle.initVehicle;
 
-class signalsign extends SignAction {
+public class SignalSign extends SignAction {
 
     private static final HashMap<String, SignalOrderPtnResult> signalorderptnmap = new HashMap<>();
 
-    static void clearSignalOrderPtnMap() {
+    public static void clearSignalOrderPtnMap() {
         signalorderptnmap.clear();
     }
 
-    static void resetSignals(Location[] locs) {
+    public static void resetSignals(Location[] locs) {
         try {
             // Get resettable signs
             for (Location loc : locs) {
@@ -51,7 +52,7 @@ class signalsign extends SignAction {
         }
     }
 
-    static String signalName(String warnsi) {
+    public static String signalName(String warnsi) {
         String retsi = "";
         switch (warnsi) {
             case "g":
@@ -73,8 +74,8 @@ class signalsign extends SignAction {
     }
 
     // Simplify
-    static boolean isSignalType(String s) {
-        for (String str : signalnamelist) {
+    public static boolean isSignalType(String s) {
+        for (String str : SIGNAL_NAME_LIST) {
             if (Objects.equals(s, str)) {
                 return true;
             }
@@ -82,7 +83,7 @@ class signalsign extends SignAction {
         return false;
     }
 
-    static void iLListandOccupiedRemoveShift(utsvehicle lv, Location targetloc, boolean clearrs) {
+    public static void iLListandOccupiedRemoveShift(UtsVehicle lv, Location targetloc, boolean clearrs) {
         ilListRemoveShift(lv, targetloc);
         ilOccupiedRemoveShift(lv, targetloc);
         if (clearrs) {
@@ -90,25 +91,25 @@ class signalsign extends SignAction {
         }
     }
 
-    static void ilListRemoveShift(utsvehicle lv, Location targetloc) {
-        if (lv.getIlposlist() != null) {
-            Location[] oldpos = lv.getIlposlist();
+    public static void ilListRemoveShift(UtsVehicle lv, Location targetloc) {
+        if (lv.getIlPosList() != null) {
+            Location[] oldpos = lv.getIlPosList();
             // Interlocking list
             for (int i1 = 0; i1 < oldpos.length; i1++) {
                 if (targetloc.equals(oldpos[i1])) {
                     Location[] newpos = new Location[oldpos.length - (1 + i1)];
                     System.arraycopy(oldpos, 1 + i1, newpos, 0, newpos.length);
-                    lv.setIlposlist(newpos);
+                    lv.setIlPosList(newpos);
                     break;
                 }
             }
         }
     }
 
-    static void ilOccupiedRemoveShift(utsvehicle lv, Location targetloc) {
-        if (lv.getIlposoccupied() != null) {
+    public static void ilOccupiedRemoveShift(UtsVehicle lv, Location targetloc) {
+        if (lv.getIlPosOccupied() != null) {
             // Occupied list
-            Location[] oldoccupied = lv.getIlposoccupied();
+            Location[] oldoccupied = lv.getIlPosOccupied();
             int resetlen = -1;
             for (int i2 = 0; i2 < oldoccupied.length; i2++) {
                 if (targetloc.equals(oldoccupied[i2])) {
@@ -122,18 +123,18 @@ class signalsign extends SignAction {
                 resetSignals(resetlocs);
                 Location[] newoccupied = new Location[oldoccupied.length - resetlen];
                 System.arraycopy(oldoccupied, resetlen, newoccupied, 0, newoccupied.length);
-                lv.setIlposoccupied(newoccupied);
+                lv.setIlPosOccupied(newoccupied);
             }
         }
     }
 
-    static void rsPosListClear(utsvehicle lv) {
+    public static void rsPosListClear(UtsVehicle lv) {
         // Resettable sign list
-        lv.setRsposlist(null);
+        lv.setRsPosList(null);
     }
 
-    static void rsPosListRemoveShift(utsvehicle lv, Location currentloc) {
-        Location[] oldloc = lv.getRsposlist();
+    public static void rsPosListRemoveShift(UtsVehicle lv, Location currentloc) {
+        Location[] oldloc = lv.getRsPosList();
         Location[] newloc = oldloc;
         for (int i1 = 0; i1 < oldloc.length; i1++) {
             if (oldloc[i1] != null && currentloc.equals(oldloc[i1])) {
@@ -142,25 +143,25 @@ class signalsign extends SignAction {
                 break;
             }
         }
-        lv.setRsposlist(newloc);
+        lv.setRsPosList(newloc);
     }
 
-    static SignalOrderPtnResult getSignalOrderPtnResult(utsvehicle lv) {
-        SignalOrderPtnResult retval = signalorderptnmap.get(lv.getSignalorderptn());
+    public static SignalOrderPtnResult getSignalOrderPtnResult(UtsVehicle lv) {
+        SignalOrderPtnResult retval = signalorderptnmap.get(lv.getSignalOrderPtn());
         if (retval != null) {
             return retval;
         }
         // Get signal order (ptnlen: length of string, halfptnlen: actual number of signal orders)
-        List<String> ptn = signalorder.dataconfig.getStringList("signal." + lv.getSignalorderptn() + ".order");
+        List<String> ptn = signalOrder.dataConfig.getStringList("signal." + lv.getSignalOrderPtn() + ".order");
         // Format updater from old format
         if (ptn.isEmpty()) {
-            ptn = signalorder.dataconfig.getStringList("signal." + lv.getSignalorderptn());
+            ptn = signalOrder.dataConfig.getStringList("signal." + lv.getSignalOrderPtn());
             // Delete old entry
-            signalorder.dataconfig.set("signal." + lv.getSignalorderptn(), null);
+            signalOrder.dataConfig.set("signal." + lv.getSignalOrderPtn(), null);
             // New entries
-            signalorder.dataconfig.set("signal." + lv.getSignalorderptn() + ".order", ptn);
-            signalorder.dataconfig.set("signal." + lv.getSignalorderptn() + ".usesinglepattern", false);
-            signalorder.save();
+            signalOrder.dataConfig.set("signal." + lv.getSignalOrderPtn() + ".order", ptn);
+            signalOrder.dataConfig.set("signal." + lv.getSignalOrderPtn() + ".usesinglepattern", false);
+            signalOrder.save();
         }
         // Get signal order pattern
         int ptnlen = ptn.size();
@@ -176,24 +177,24 @@ class signalsign extends SignAction {
                 ptnsisp[(i - 1) / 2] = parseInt(ptn.get(i));
             }
         }
-        // Get if signalorder uses single braking pattern
-        boolean usesinglepattern = signalorder.dataconfig.getBoolean("signal." + lv.getSignalorderptn() + ".usesinglepattern");
+        // Get if signalOrder uses single braking pattern
+        boolean usesinglepattern = signalOrder.dataConfig.getBoolean("signal." + lv.getSignalOrderPtn() + ".usesinglepattern");
         retval = new SignalOrderPtnResult(halfptnlen, ptnsisi, ptnsisp, usesinglepattern);
-        signalorderptnmap.put(lv.getSignalorderptn(), retval);
+        signalorderptnmap.put(lv.getSignalOrderPtn(), retval);
         return retval;
     }
 
-    static void deleteOthersRs(utsvehicle lv, Location currentloc) {
+    public static void deleteOthersRs(UtsVehicle lv, Location currentloc) {
         vehicle.keySet().forEach(mg2 -> {
             initVehicle(mg2);
-            utsvehicle lv2 = vehicle.get(mg2);
-            if (lv2.getRsposlist() != null && lv2 != lv) {
+            UtsVehicle lv2 = vehicle.get(mg2);
+            if (lv2.getRsPosList() != null && lv2 != lv) {
                 rsPosListRemoveShift(lv2, currentloc);
             }
         });
     }
 
-    private static void readIlBook(utsvehicle lv, ItemMeta mat, Location refchestloc) {
+    private static void readIlBook(UtsVehicle lv, ItemMeta mat, Location refchestloc) {
         if (mat instanceof BookMeta) {
             BookMeta bk = (BookMeta) mat;
             int pgcount = bk.getPageCount();
@@ -201,7 +202,7 @@ class signalsign extends SignAction {
             for (int pgno = 1; pgno <= pgcount; pgno++) {
                 String str = bk.getPage(pgno);
                 String[] trysplitstr = str.split(" ", 3);
-                Location[] oldilpos = lv.getIlposlist();
+                Location[] oldilpos = lv.getIlPosList();
                 Location[] newilpos;
                 // try statement
                 if (trysplitstr[0].equals("try")) {
@@ -213,7 +214,7 @@ class signalsign extends SignAction {
                 }
                 Location setloc = getRealRefLoc(getFullLoc(str, refchestloc));
                 // Anti duplicating causing interlock pattern to be set twice, thus bugging out
-                if (lv.getLastilchest() != null && lv.getLastilchest().equals(refchestloc)) {
+                if (lv.getLastIlChest() != null && lv.getLastIlChest().equals(refchestloc)) {
                     break;
                 }
                 // Null or not? If null just put new
@@ -233,13 +234,13 @@ class signalsign extends SignAction {
                 else {
                     newilpos = oldilpos;
                 }
-                // Set ilposlist
-                lv.setIlposlist(newilpos);
+                // Set ilPosList
+                lv.setIlPosList(newilpos);
             }
         }
     }
 
-    private static void tryIlChest(utsvehicle lv, Chest refchest, String tagprefix) {
+    private static void tryIlChest(UtsVehicle lv, Chest refchest, String tagprefix) {
         boolean found = false;
         Location loc;
         try {
@@ -286,7 +287,7 @@ class signalsign extends SignAction {
         }
     }
 
-    static void signalSignInterlock(utsvehicle lv, Location loc, String[] l3, String l4) {
+    public static void signalSignInterlock(UtsVehicle lv, Location loc, String[] l3, String l4) {
         Location fullloc = getFullLoc(l4, loc);
         Chest refchest = getChestFromLoc(fullloc);
         if (l3.length == 3 && l3[2].equals("del")) {
@@ -300,52 +301,52 @@ class signalsign extends SignAction {
                 }
             }
             if (l3.length == 3) {
-                lv.setIlpriority(parseInt(l3[2]));
+                lv.setIlPriority(parseInt(l3[2]));
             } else {
-                lv.setIlpriority(0);
+                lv.setIlPriority(0);
             }
-            // Set ilenterqueuetime, signalorder and lastilchest
-            lv.setSignalorderptn(l3[1]);
-            lv.setIlenterqueuetime(System.currentTimeMillis());
-            lv.setLastilchest(fullloc);
+            // Set ilEnterQueueTime, signalOrder and lastIlChest
+            lv.setSignalOrderPtn(l3[1]);
+            lv.setIlEnterQueueTime(System.currentTimeMillis());
+            lv.setLastIlChest(fullloc);
         }
     }
 
-    static void signalSignWarn(utsvehicle lv, Location eventloc, String l4) {
+    public static void signalSignWarn(UtsVehicle lv, Location eventLoc, String l4) {
         String signalmsg;
-        if (lv.getAtsforced() != 2 && (lv.getSafetysystype().equals("ats-p") || lv.getSafetysystype().equals("atc"))) {
-            Location signloc = getFullLoc(l4, eventloc);
-            Sign warn = getSignFromLoc(signloc);
+        if (lv.getAtsForced() != 2 && (lv.getSafetySysType().equals("ats-p") || lv.getSafetySysType().equals("atc"))) {
+            Location signLoc = getFullLoc(l4, eventLoc);
+            Sign warn = getSignFromLoc(signLoc);
             if (warn != null && warn.getLine(1).equals("signalsign")) {
-                // lastsisign and lastsisp are for detecting signal change
-                lv.setLastsisign(signloc);
+                // lastSiSign and lastsisp are for detecting signal change
+                lv.setLastSiSign(signLoc);
                 String warnsi = warn.getLine(2).split(" ")[1];
                 int warnsp = parseInt(warn.getLine(2).split(" ")[2]);
-                lv.setLastsisp(warnsp);
-                lv.setSafetysystype(warn.getLine(2).split(" ")[1].equals("atc") ? "atc" : "ats-p");
+                lv.setLastSiSp(warnsp);
+                lv.setSafetySysType(warn.getLine(2).split(" ")[1].equals("atc") ? "atc" : "ats-p");
                 signalmsg = signalName(warnsi);
-                if (signalmsg.isEmpty() && eventloc != null) {
-                    signImproper(eventloc, lv.getLd());
+                if (signalmsg.isEmpty() && eventLoc != null) {
+                    signImproper(eventLoc, lv.getLd());
                     return;
                 }
                 // ATC signal and speed limit min value
-                if (lv.getSafetysystype().equals("atc")) {
-                    warnsp = Math.min(Math.min(lv.getLastsisp(), lv.getLastspsp()), lv.getSpeedlimit());
+                if (lv.getSafetySysType().equals("atc")) {
+                    warnsp = Math.min(Math.min(lv.getLastSiSp(), lv.getLastSpSp()), lv.getSpeedLimit());
                 }
                 String temp2 = warnsp >= MAX_SPEED ? getLang("speedlimit_del") : warnsp + " km/h";
                 // Do not show same signal if using ATC
-                if (!lv.getSafetysystype().equals("atc") || warnsp != minSpeedLimit(lv)) {
+                if (!lv.getSafetySysType().equals("atc") || warnsp != minSpeedLimit(lv)) {
                     generalMsg(lv.getLd(), ChatColor.YELLOW, getLang("signal_warn") + " " + signalmsg + ChatColor.GRAY + " " + temp2);
                 }
-            } else if (eventloc != null) {
-                signImproper(eventloc, lv.getLd());
+            } else if (eventLoc != null) {
+                signImproper(eventLoc, lv.getLd());
             }
         }
     }
 
-    static void shiftRs(utsvehicle lv, Location loc) {
+    public static void shiftRs(UtsVehicle lv, Location loc) {
         // Array copy (move passed signals to the back)
-        Location[] oldloc = lv.getRsposlist();
+        Location[] oldloc = lv.getRsPosList();
         Location[] newloc;
         // Expand oldloc into newloc by 1 index
         newloc = new Location[oldloc.length + 1];
@@ -355,16 +356,16 @@ class signalsign extends SignAction {
         }
         newloc[0] = loc;
         // Remove variables
-        lv.setLastsisign(null);
-        lv.setLastsisp(MAX_SPEED);
-        lv.setRsposlist(newloc);
+        lv.setLastSiSign(null);
+        lv.setLastSiSp(MAX_SPEED);
+        lv.setRsPosList(newloc);
         // Make blocked section longer by 1
-        lv.setRsoccupiedpos(lv.getRsoccupiedpos() + 1);
+        lv.setRsOccupiedPos(lv.getRsOccupiedPos() + 1);
     }
 
-    static void updatePassedSignal(utsvehicle lv, Location realsignloc) {
+    public static void updatePassedSignal(UtsVehicle lv, Location realsignloc) {
         // Update this signal
-        String str = (lv.getSafetysystype().equals("atc") ? "atc" : "r") + " " + 0;
+        String str = (lv.getSafetySysType().equals("atc") ? "atc" : "r") + " " + 0;
         Bukkit.getScheduler().runTaskLater(plugin, () -> updateSignalsIfChanged(realsignloc, "set " + str), 1);
     }
 
@@ -380,44 +381,44 @@ class signalsign extends SignAction {
 
     @Override
     // Format: line 3: mode, signal, speed; line 4: coord (warn, sign)
-    public void execute(SignActionEvent cartevent) {
+    public void execute(SignActionEvent cartEvent) {
         try {
-            MinecartGroup mg = cartevent.getGroup();
-            utsvehicle lv = vehicle.get(mg);
-            Location eventloc = cartevent.getLocation();
-            Location realsignloc = getRealSignLoc(eventloc);
+            MinecartGroup mg = cartEvent.getGroup();
+            UtsVehicle lv = vehicle.get(mg);
+            Location eventLoc = cartEvent.getLocation();
+            Location realsignloc = getRealSignLoc(eventLoc);
             if (lv != null) {
-                String[] l3 = cartevent.getLine(2).toLowerCase().split(" ");
+                String[] l3 = cartEvent.getLine(2).toLowerCase().split(" ");
                 int signalspeed = l3[0].equals("set") ? parseInt(l3[2]) : 0;
                 // Main content starts here
                 if (limitSpeedIncorrect(null, signalspeed)) {
                     signImproper(realsignloc, lv.getLd());
                     return;
                 }
-                if ((!(l3[0].equals("warn") || l3[0].equals("interlock")) && l3[1].equals("del")) || checkType(cartevent)) {
+                if ((!(l3[0].equals("warn") || l3[0].equals("interlock")) && l3[1].equals("del")) || checkType(cartEvent)) {
                     // Put signal speed limit
                     switch (l3[0]) {
                         // Set signal speed limit
                         case "set":
-                            // Train enters, add location into rsposlist
-                            if (cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartevent.hasRailedMember() && cartevent.isPowered()) {
+                            // Train enters, add location into rsPosList
+                            if (cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartEvent.hasRailedMember() && cartEvent.isPowered()) {
                                 String signalmsg;
-                                if (lv.getRsposlist() == null) {
-                                    lv.setRsposlist(new Location[0]);
+                                if (lv.getRsPosList() == null) {
+                                    lv.setRsPosList(new Location[0]);
                                 }
-                                lv.setSignalorderptn(cartevent.getLine(3).split(" ")[0]);
+                                lv.setSignalOrderPtn(cartEvent.getLine(3).split(" ")[0]);
                                 // Prevent stepping on same signal causing ATS run
-                                if (lv.getRsposlist().length == 0 || !lv.getRsposlist()[0].equals(cartevent.getLocation())) {
+                                if (lv.getRsPosList().length == 0 || !lv.getRsPosList()[0].equals(cartEvent.getLocation())) {
                                     // Except red light, signal must get reset first
                                     if (signalspeed != 0) {
                                         // FIXME: If in 3 trains middle train disappears, back train will receive ALL green lights ((rs only, il is issue-free) r, 0 (front), g, 360 (back), g, 360 (back), ...)
                                         // Check if that location exists in any other train, then delete that record
                                         deleteOthersRs(lv, realsignloc);
                                     }
-                                    int oldsignallimit = lv.getSignallimit();
+                                    int oldsignallimit = lv.getSignalLimit();
                                     // Set values and signal name
-                                    lv.setSignallimit(signalspeed);
-                                    lv.setSafetysystype(l3[1].equals("atc") ? "atc" : "ats-p");
+                                    lv.setSignalLimit(signalspeed);
+                                    lv.setSafetySysType(l3[1].equals("atc") ? "atc" : "ats-p");
                                     signalmsg = signalName(l3[1]);
                                     if (signalmsg.isEmpty()) {
                                         signImproper(realsignloc, lv.getLd());
@@ -425,32 +426,32 @@ class signalsign extends SignAction {
                                     }
                                     int shownspeed = signalspeed;
                                     // ATC signal and speed limit min value
-                                    if (lv.getSafetysystype().equals("atc")) {
-                                        shownspeed = Math.min(lv.getSignallimit(), lv.getSpeedlimit());
+                                    if (lv.getSafetySysType().equals("atc")) {
+                                        shownspeed = Math.min(lv.getSignalLimit(), lv.getSpeedLimit());
                                     }
                                     String temp = shownspeed >= MAX_SPEED ? getLang("speedlimit_del") : shownspeed + " km/h";
-                                    if (lv.getLd() != null && (!lv.getSafetysystype().equals("atc") || shownspeed != Math.min(oldsignallimit, lv.getSpeedlimit()))) {
+                                    if (lv.getLd() != null && (!lv.getSafetySysType().equals("atc") || shownspeed != Math.min(oldsignallimit, lv.getSpeedLimit()))) {
                                         generalMsg(lv.getLd(), ChatColor.YELLOW, getLang("signal_set") + " " + signalmsg + ChatColor.GRAY + " " + temp);
                                     }
                                     // Update resettable sign
                                     shiftRs(lv, realsignloc);
                                     // Prevent non-resettable ATS Run caused by red light but without receiving warning
-                                    if (signalspeed == 0 && lv.getLastsisign() == null) {
+                                    if (signalspeed == 0 && lv.getLastSiSign() == null) {
                                         // Get real location or else cannot reset sign
-                                        lv.setLastsisign(realsignloc);
-                                        lv.setLastsisp(signalspeed);
+                                        lv.setLastSiSign(realsignloc);
+                                        lv.setLastSiSp(signalspeed);
                                     } else {
                                         updatePassedSignal(lv, realsignloc);
                                     }
                                 }
                             }
-                            // Train leaves, but in many ways (group leave, destroyed, etc), delete location from rsposlist and interlock
-                            else if ((cartevent.isAction(SignActionType.GROUP_LEAVE, SignActionType.REDSTONE_OFF) || !cartevent.hasRailedMember() || !cartevent.isPowered()) && lv.getRsposlist() != null && lv.getRsposlist().length > 0) {
+                            // Train leaves, but in many ways (group leave, destroyed, etc), delete location from rsPosList and interlock
+                            else if ((cartEvent.isAction(SignActionType.GROUP_LEAVE, SignActionType.REDSTONE_OFF) || !cartEvent.hasRailedMember() || !cartEvent.isPowered()) && lv.getRsPosList() != null && lv.getRsPosList().length > 0) {
                                 SignalOrderPtnResult result = getSignalOrderPtnResult(lv);
                                 // Make blocked section shorter by 1
-                                lv.setRsoccupiedpos(Math.max(lv.getRsoccupiedpos() - 1, 0));
+                                lv.setRsOccupiedPos(Math.max(lv.getRsOccupiedPos() - 1, 0));
                                 // Clear the redundant signal (length over halfptnlen)
-                                Location[] oldlocreset = lv.getRsposlist();
+                                Location[] oldlocreset = lv.getRsPosList();
                                 int len = oldlocreset.length;
                                 Location lastloc = oldlocreset[len - 1];
                                 if (!lastloc.equals(realsignloc) && len > result.halfptnlen) {
@@ -459,7 +460,7 @@ class signalsign extends SignAction {
                                 // If location is in interlocking list, then remove location and shift list
                                 iLListandOccupiedRemoveShift(lv, realsignloc, false);
                                 // This signal has been updated when train touches the sign, so update next ones
-                                Location[] oldloc = lv.getRsposlist();
+                                Location[] oldloc = lv.getRsPosList();
                                 for (int i1 = 1; i1 < oldloc.length; i1++) {
                                     // settable: Sign to be set
                                     Sign settable;
@@ -470,7 +471,7 @@ class signalsign extends SignAction {
                                             String defaultsi = settable.getLine(3).split(" ")[1];
                                             int defaultsp = parseInt(settable.getLine(3).split(" ")[2]);
                                             // Maximum is result.halfptnlen - 1, cannot exceed (else index not exist and value will be null)
-                                            int minno = Math.min(result.halfptnlen - 1, Math.max(0, i1 - lv.getRsoccupiedpos()));
+                                            int minno = Math.min(result.halfptnlen - 1, Math.max(0, i1 - lv.getRsOccupiedPos()));
                                             // Check if new speed to be set is larger than default, if yes choose default instead
                                             String str = result.ptnsisp[minno] > defaultsp ? defaultsi + " " + defaultsp : result.ptnsisi[minno] + " " + result.ptnsisp[minno];
                                             Bukkit.getScheduler().runTaskLater(plugin, () -> updateSignalsIfChanged(oldloc2, "set " + str), 1);
@@ -482,15 +483,15 @@ class signalsign extends SignAction {
                             break;
                         // Signal speed limit warn
                         case "warn":
-                            if (cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartevent.hasRailedMember() && cartevent.isPowered()) {
-                                String l4 = cartevent.getLine(3);
+                            if (cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartEvent.hasRailedMember() && cartEvent.isPowered()) {
+                                String l4 = cartEvent.getLine(3);
                                 signalSignWarn(lv, realsignloc, l4);
                             }
                             break;
                         case "interlock":
-                            if (cartevent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartevent.hasRailedMember() && cartevent.isPowered()) {
-                                String l4 = cartevent.getLine(3);
-                                signalSignInterlock(lv, cartevent.getLocation(), l3, l4);
+                            if (cartEvent.isAction(SignActionType.GROUP_ENTER, SignActionType.REDSTONE_ON) && cartEvent.hasRailedMember() && cartEvent.isPowered()) {
+                                String l4 = cartEvent.getLine(3);
+                                signalSignInterlock(lv, cartEvent.getLocation(), l3, l4);
                             }
                             break;
                         default:
@@ -546,8 +547,8 @@ class signalsign extends SignAction {
                     if (!isSignalType(s3[1].toLowerCase())) {
                         generalMsg(p, ChatColor.RED, getLang("signal_typewrong"));
                     }
-                    int setspeed = parseInt(s3[2]);
-                    if (limitSpeedIncorrect(p, setspeed)) e.setCancelled(true);
+                    int setSpeed = parseInt(s3[2]);
+                    if (limitSpeedIncorrect(p, setSpeed)) e.setCancelled(true);
                     opt.setDescription("set signal speed limit for train");
                     break;
             }
@@ -559,7 +560,7 @@ class signalsign extends SignAction {
         return true;
     }
 
-    static class SignalOrderPtnResult {
+    public static class SignalOrderPtnResult {
         public final int halfptnlen;
         public final String[] ptnsisi;
         public final int[] ptnsisp;

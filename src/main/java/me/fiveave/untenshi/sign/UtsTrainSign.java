@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.sign;
 
 import com.bergerkiller.bukkit.tc.events.SignActionEvent;
 import com.bergerkiller.bukkit.tc.events.SignChangeActionEvent;
@@ -7,10 +7,10 @@ import com.bergerkiller.bukkit.tc.signactions.SignActionType;
 import com.bergerkiller.bukkit.tc.utils.SignBuildOptions;
 import org.bukkit.ChatColor;
 
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.main.*;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
 
-class utstrain extends SignAction {
+public class UtsTrainSign extends SignAction {
 
     @Override
     public boolean match(SignActionEvent info) {
@@ -18,14 +18,14 @@ class utstrain extends SignAction {
     }
 
     @Override
-    public void execute(SignActionEvent cartevent) {
-        if (cartevent.hasRailedMember() && cartevent.isPowered()) {
-            cartevent.setLevers(vehicle.get(cartevent.getGroup()) != null);
-            if (cartevent.isAction(SignActionType.GROUP_LEAVE)) {
-                cartevent.setLevers(false);
+    public void execute(SignActionEvent cartEvent) {
+        if (cartEvent.hasRailedMember() && cartEvent.isPowered()) {
+            cartEvent.setLevers(vehicle.get(cartEvent.getGroup()) != null);
+            if (cartEvent.isAction(SignActionType.GROUP_LEAVE)) {
+                cartEvent.setLevers(false);
             }
         } else {
-            cartevent.setLevers(false);
+            cartEvent.setLevers(false);
         }
     }
 

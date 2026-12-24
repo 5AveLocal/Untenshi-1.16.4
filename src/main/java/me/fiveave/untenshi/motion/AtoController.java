@@ -1,7 +1,9 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.motion;
 
 import com.bergerkiller.bukkit.tc.attachments.animation.AnimationOptions;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
+import me.fiveave.untenshi.driver.UtsDriver;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
@@ -12,32 +14,32 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
 
 import static java.lang.Integer.parseInt;
-import static me.fiveave.untenshi.atosign.*;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.events.*;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.motion.*;
-import static me.fiveave.untenshi.signalsign.signalSignInterlock;
-import static me.fiveave.untenshi.signalsign.signalSignWarn;
-import static me.fiveave.untenshi.signcache.getActualRefPos;
-import static me.fiveave.untenshi.speedsign.speedSignSet;
-import static me.fiveave.untenshi.speedsign.speedSignWarn;
-import static me.fiveave.untenshi.stoppos.*;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.listener.EventListener.*;
+import static me.fiveave.untenshi.motion.MotionController.*;
+import static me.fiveave.untenshi.sign.AtoSign.*;
+import static me.fiveave.untenshi.sign.SignCache.getActualRefPos;
+import static me.fiveave.untenshi.sign.SignalSign.signalSignInterlock;
+import static me.fiveave.untenshi.sign.SignalSign.signalSignWarn;
+import static me.fiveave.untenshi.sign.SpeedSign.speedSignSet;
+import static me.fiveave.untenshi.sign.SpeedSign.speedSignWarn;
+import static me.fiveave.untenshi.sign.StopPositionSign.*;
 
-class ato {
+public class AtoController {
 
-    static void atoSys(utsvehicle lv, MinecartGroup mg) {
-        double atospeed = lv.getAtospeed();
-        if (lv.getAtodest() != null && atospeed != -1 && lv.getAtsping() == 0 && lv.getAtsforced() == 0 && (lv.getLd() == null || lv.getLd().isAllowatousage())) {
+    public static void atoSys(UtsVehicle lv, MinecartGroup mg) {
+        double atoSpeed = lv.getAtoSpeed();
+        if (lv.getAtoDest() != null && atoSpeed != -1 && lv.getAtspPing() == 0 && lv.getAtsForced() == 0 && (lv.getLd() == null || lv.getLd().isAllowAtoUsage())) {
             /*
-             Get distances, test which (atodest, singlep, speedsign, signalsign) has greater priority
+             Get distances, test which (atoDest, singlep, speedSign, signalsign) has greater priority
              (distnow: smaller value of atodist and signaldist)
              reqatodist rate must be higher than others to prevent ATS-P or ATC run
             */
-            double lowerSpeed = atospeed;
+            double lowerSpeed = atoSpeed;
             double decel = lv.getDecel();
             HeadAndTailResult result = getHeadAndTailResult(mg);
-            Location actualAtoRefPos = getActualRefPos(lv.getAtodest());
+            Location actualAtoRefPos = getActualRefPos(lv.getAtoDest());
             double slopeaccelnow = getSlopeAccel(result.headLoc, result.tailLoc);
             // Prevent upslope then downslope causing braking delay
             Location tailorheadsel = actualAtoRefPos.getY() < result.tailLoc.getY() && slopeaccelnow < 0 ? result.headLoc : result.tailLoc;
@@ -46,15 +48,15 @@ class ato {
             double slopeaccelsi = 0;
             double slopeaccelsp = 0;
             double speed = lv.getSpeed();
-            double reqatodist = getSingleReqdist(lv, speed, atospeed, 6, slopeaccelsel, 0)
-                    + getThinkingDistance(lv, speed, atospeed, 6, slopeaccelsel, 0);
+            double reqatodist = getSingleReqdist(lv, speed, atoSpeed, 6, slopeaccelsel, 0)
+                    + getThinkingDistance(lv, speed, atoSpeed, 6, slopeaccelsel, 0);
             double singlepdist = Double.MAX_VALUE;
             double singlepdistdiff = Double.MAX_VALUE;
             double signaldist = Double.MAX_VALUE;
             double signaldistdiff = Double.MAX_VALUE;
             double speeddist = Double.MAX_VALUE;
             double speeddistdiff = Double.MAX_VALUE;
-            Location cartactualpos = getDriverseatActualPos(lv);
+            Location cartactualpos = getDriverSeatActualPos(lv);
             // Add vector for stop position offset
             Vector cartoffsetvector = getCartOffsetVector(lv, cartactualpos);
             double atodist = distFormula(actualAtoRefPos, result.headLoc.clone().add(cartoffsetvector));
@@ -67,20 +69,20 @@ class ato {
             int finalmascon = 0;
             int finalbrake = 0;
             // Find either ATO, single brake pattern, signal or speed limit distance, figure out which has the greatest priority (distnow - reqdist is the smallest value)
-            int singlepsp = lv.getSinglepsp();
-            if (lv.getSinglepsign() != null && speed >= singlepsp) {
-                Location actualSinglepRefPos = getActualRefPos(lv.getSinglepsign());
+            int singlePSp = lv.getSinglePSp();
+            if (lv.getSinglePSign() != null && speed >= singlePSp) {
+                Location actualSinglepRefPos = getActualRefPos(lv.getSinglePSign());
                 // Prevent upslope then downslope causing braking delay
                 Location tailorheadsinglep = actualSinglepRefPos.getY() < result.tailLoc.getY() && slopeaccelnow < 0 ? result.headLoc : result.tailLoc;
                 slopeaccelsinglep = getSlopeAccel(actualSinglepRefPos, tailorheadsinglep);
-                reqsinglepdist = getSingleReqdist(lv, speed, singlepsp, 6, slopeaccelsinglep, 0)
-                        + getThinkingDistance(lv, speed, singlepsp, 6, slopeaccelsinglep, 0);
+                reqsinglepdist = getSingleReqdist(lv, speed, singlePSp, 6, slopeaccelsinglep, 0)
+                        + getThinkingDistance(lv, speed, singlePSp, 6, slopeaccelsinglep, 0);
                 singlepdist = distFormula(actualSinglepRefPos, result.headLoc);
                 singlepdistdiff = singlepdist - reqsinglepdist;
             }
-            int lastsisp = lv.getLastsisp();
-            if (lv.getLastsisign() != null && speed >= lastsisp) {
-                Location actualSiRefPos = getActualRefPos(lv.getLastsisign());
+            int lastsisp = lv.getLastSiSp();
+            if (lv.getLastSiSign() != null && speed >= lastsisp) {
+                Location actualSiRefPos = getActualRefPos(lv.getLastSiSign());
                 // Prevent upslope then downslope causing braking delay
                 Location tailorheadsi = actualSiRefPos.getY() < result.tailLoc.getY() && slopeaccelnow < 0 ? result.headLoc : result.tailLoc;
                 slopeaccelsi = getSlopeAccel(actualSiRefPos, tailorheadsi);
@@ -89,9 +91,9 @@ class ato {
                 signaldist = distFormula(actualSiRefPos, result.headLoc);
                 signaldistdiff = signaldist - reqsidist;
             }
-            int lastspsp = lv.getLastspsp();
-            if (lv.getLastspsign() != null && speed >= lastspsp) {
-                Location actualSpRefPos = getActualRefPos(lv.getLastspsign());
+            int lastspsp = lv.getLastSpSp();
+            if (lv.getLastSpSign() != null && speed >= lastspsp) {
+                Location actualSpRefPos = getActualRefPos(lv.getLastSpSign());
                 // Prevent upslope then downslope causing braking delay
                 Location tailorheadsp = actualSpRefPos.getY() < result.tailLoc.getY() && slopeaccelnow < 0 ? result.headLoc : result.tailLoc;
                 slopeaccelsp = getSlopeAccel(actualSpRefPos, tailorheadsp);
@@ -103,7 +105,7 @@ class ato {
             // Get priority
             double priority = Math.min(atodistdiff, Math.min(singlepdistdiff, Math.min(speeddistdiff, signaldistdiff)));
             if (singlepdistdiff != Double.MAX_VALUE && priority == singlepdistdiff) {
-                lowerSpeed = singlepsp;
+                lowerSpeed = singlePSp;
                 distnow = singlepdist;
                 slopeaccelsel = slopeaccelsinglep;
             } else if (signaldistdiff != Double.MAX_VALUE && priority == signaldistdiff) {
@@ -130,7 +132,7 @@ class ato {
             int targetBrake = 6;
             boolean notnearreqdist = tempdist > reqdist[targetBrake] + getThinkingDistance(lv, saspeed, lowerSpeed, targetBrake, slopeaccelsel, 3);
             boolean allowaccel = (lv.getMascon() > 0 || currentlimit - speed > 5 && (lowerSpeed - speed > 5 || tempdist > div3p6(speed))) && lv.getBrake() == 0 // 5 km/h under speed limit / target speed or already accelerating
-                    && lv.getDooropen() == 0 && lv.isDoorconfirm() // Doors closed
+                    && lv.getDoorOpen() == 0 && lv.isDoorConfirm() // Doors closed
                     && notnearreqdist; // Not near braking distance
             // Basic accel requirements met
             if (allowaccel) {
@@ -147,11 +149,11 @@ class ato {
                 }
             }
             // Require braking? (with additional thinking time, if thinking distance is less than 1 m then consider as 1 m (prevent hard braking at low speeds))
-            if (!lv.isAtoforcebrake() && tempdist < reqdist[targetBrake] + Math.max(1, 2 * ONE_TICK_IN_S * getThinkingDistance(lv, saspeed, lowerSpeed, targetBrake, slopeaccelsel, ONE_TICK_IN_S))) {
-                lv.setAtoforcebrake(true);
+            if (!lv.isAtoForceBrake() && tempdist < reqdist[targetBrake] + Math.max(1, 2 * ONE_TICK_IN_S * getThinkingDistance(lv, saspeed, lowerSpeed, targetBrake, slopeaccelsel, ONE_TICK_IN_S))) {
+                lv.setAtoForceBrake(true);
             }
             // Direct pattern or forced?
-            if (lv.isAtoforcebrake() || lv.isAtopisdirect()) {
+            if (lv.isAtoForceBrake() || lv.isAtoPIsDirect()) {
                 // If even emergency brake cannot brake in time
                 finalbrake = 9;
                 double minreqdist = reqdist[9];
@@ -164,8 +166,8 @@ class ato {
                 }
             }
             // Cancel braking? (with additional thinking time)
-            if (lv.isAtoforcebrake() && tempdist > reqdist[targetBrake] + getThinkingDistance(lv, saspeed + safeslopeaccelsel, lowerSpeed, targetBrake, slopeaccelsel, 3)) {
-                lv.setAtoforcebrake(false);
+            if (lv.isAtoForceBrake() && tempdist > reqdist[targetBrake] + getThinkingDistance(lv, saspeed + safeslopeaccelsel, lowerSpeed, targetBrake, slopeaccelsel, 3)) {
+                lv.setAtoForceBrake(false);
             }
             // 0 km/h signal waiting procedure (if no need accel)
             if (nextredlight && speed == 0 && finalmascon == 0 && finalbrake < 8) {
@@ -175,13 +177,13 @@ class ato {
             double aspeed = speed + slopeaccelnow * ONE_TICK_IN_S;
             double slopeselspeed = tempdist < div3p6(aspeed) ? lowerSpeed : currentlimit;
             if (aspeed > slopeselspeed) {
-                lv.setAtoforceslopebrake(true);
+                lv.setAtoForceSlopeBrake(true);
             }
             // Slope braking (not related to ATS-P or ATC)
-            if (lv.isAtoforceslopebrake()) {
+            if (lv.isAtoForceSlopeBrake()) {
                 int thisfinalbrake = 8;
                 for (int a = 7; a >= 1; a--) {
-                    double ssavgdecel = avgRangeDecel(decel, aspeed, slopeselspeed, a + 1, lv.getSpeedsteps());
+                    double ssavgdecel = avgRangeDecel(decel, aspeed, slopeselspeed, a + 1, lv.getSpeedSteps());
                     // If braking decel is greater or equal than slope accel, use the brake
                     if (ssavgdecel >= slopeaccelnow) {
                         thisfinalbrake = a;
@@ -193,7 +195,7 @@ class ato {
             }
             // 2 s needed for release
             if (speed + 2 * slopeaccelnow < slopeselspeed) {
-                lv.setAtoforceslopebrake(false);
+                lv.setAtoForceSlopeBrake(false);
             }
             // Final value
             lv.setMascon(finalmascon);
@@ -202,14 +204,14 @@ class ato {
             if (lv.isOverrun() && atodist > 1) {
                 toEB(lv);
             }
-        } else if (lv.getAtodest() != null && atospeed != -1 && lv.getLd() != null && !lv.getLd().isAllowatousage()) {
-            lv.setAtodest(null);
-            lv.setAtospeed(-1);
+        } else if (lv.getAtoDest() != null && atoSpeed != -1 && lv.getLd() != null && !lv.getLd().isAllowAtoUsage()) {
+            lv.setAtoDest(null);
+            lv.setAtoSpeed(-1);
             generalMsg(lv.getLd().getP(), ChatColor.GOLD, getLang("ato_patterncancel"));
         }
     }
 
-    private static double getPotentialSpeed(utsvehicle lv, int i, double slopeaccelnow, int currentlimit, double lowerSpeed, double tempdist) {
+    private static double getPotentialSpeed(UtsVehicle lv, int i, double slopeaccelnow, int currentlimit, double lowerSpeed, double tempdist) {
         double thisspeed = lv.getSpeed();
         double thiscurrent = getCurrentFromNotch(i);
         double potentialspeed = thisspeed + getPotentialAccelSwitch(lv, slopeaccelnow, thisspeed, thiscurrent);
@@ -221,71 +223,71 @@ class ato {
                 return Double.MAX_VALUE;
             }
             potentialspeed += getPotentialAccelSwitch(lv, slopeaccelnow, potentialspeed, thiscurrent);
-            thiscurrent -= lv.getCurrentpertick();
+            thiscurrent -= lv.getCurrentPerTick();
         }
         return potentialspeed;
     }
 
-    private static double getPotentialAccelSwitch(utsvehicle lv, double slopeaccelnow, double thisspeed, double thiscurrent) {
+    private static double getPotentialAccelSwitch(UtsVehicle lv, double slopeaccelnow, double thisspeed, double thiscurrent) {
         return (accelSwitch(lv, thisspeed, (int) (getNotchFromCurrent(thiscurrent))) + slopeaccelnow) * ONE_TICK_IN_S;
     }
 
     // Reset values, open doors, reset ATO
-    static void stopProcedure(utsvehicle lv) {
-        lv.setReqstopping(false);
-        lv.setFixstoppos(false);
+    public static void stopProcedure(UtsVehicle lv) {
+        lv.setReqStopping(false);
+        lv.setFixStopPos(false);
         lv.setOverrun(false);
         // Stop penalties (If have)
-        utsdriver ld = lv.getLd();
+        UtsDriver ld = lv.getLd();
         if (noFreemodeOrATO(ld)) {
             // In station EB
-            if (lv.isStaeb()) {
+            if (lv.isStaEb()) {
                 pointCounter(ld, ChatColor.YELLOW, getLang("eb_stop") + " ", -5, "");
             }
             // In station accel
-            if (lv.isStaaccel()) {
+            if (lv.isStaAccel()) {
                 pointCounter(ld, ChatColor.YELLOW, getLang("reaccel") + " ", -5, "");
             }
         }
-        lv.setStaeb(false);
-        lv.setStaaccel(false);
-        if (lv.isStopautoopen()) {
+        lv.setStaEb(false);
+        lv.setStaAccel(false);
+        if (lv.isStopAutoOpen()) {
             doorControls(lv, true);
         }
         // Provide output
-        if (lv.getStopoutput() != null) {
-            Block b = lv.getSavedworld().getBlockAt(lv.getStopoutput());
+        if (lv.getStopOutput() != null) {
+            Block b = lv.getSavedWorld().getBlockAt(lv.getStopOutput());
             b.getChunk().load();
             b.setType(Material.REDSTONE_BLOCK);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 b.setType(Material.AIR);
-                lv.setStopoutput(null);
+                lv.setStopOutput(null);
             }, 4);
         }
         // ATO Stop Time Countdown
         atoDepartCountdown(lv);
-        if (lv.getAtospeed() != -1) {
+        if (lv.getAtoSpeed() != -1) {
             toB8(lv);
         }
-        lv.setAtodest(null);
-        lv.setAtospeed(-1);
+        lv.setAtoDest(null);
+        lv.setAtoSpeed(-1);
     }
 
     // ATO Stop Time Countdown
-    static void atoDepartCountdown(utsvehicle lv) {
-        int stoptime = lv.getAtostoptime();
+    public static void atoDepartCountdown(UtsVehicle lv) {
+        int stoptime = lv.getAtoStopTime();
         if (lv.getTrain().isValid() && stoptime != -1) {
-            if (stoptime > 0 && (lv.isDoordiropen() || !lv.isStopautoopen())) {
-                lv.setAtostoptime(stoptime - 1);
+            if (stoptime > 0 && (lv.isDoorDirOpen() || !lv.isStopAutoOpen())) {
+                lv.setAtoStopTime(stoptime - 1);
                 Bukkit.getScheduler().runTaskLater(plugin, () -> atoDepartCountdown(lv), 1);
             }
             // If next is red light do not close doors
-            else if (lv.getLastsisp() != 0) {
+            else if (lv.getLastSiSp() != 0) {
                 doorControls(lv, false);
                 // Reset values in order to depart
-                lv.setAtostoptime(-1);
-                lv.setAtodest(null);
-                lv.setAtospeed(-1);
+                lv.setAtoStopTime(-1);
+                lv.setAtoDest(null);
+                lv.setAtoSpeed(-1);
                 waitDepart(lv);
             }
             // Continue waiting if red light
@@ -295,15 +297,15 @@ class ato {
         }
     }
 
-    static void waitDepart(utsvehicle lv) {
+    public static void waitDepart(UtsVehicle lv) {
         if (lv != null && lv.getTrain().isValid()) {
             // For ATO enabled only
-            if (lv.isAtoautodep()) {
+            if (lv.isAtoAutoDep()) {
                 // Wait doors fully closed then depart
-                if (lv.getDooropen() == 0 && lv.isDoorconfirm() && lv.getBrake() != 9 && lv.getAtsforced() == 0) {
+                if (lv.getDoorOpen() == 0 && lv.isDoorConfirm() && lv.getBrake() != 9 && lv.getAtsForced() == 0) {
                     lv.setBrake(0);
                     lv.setMascon(5);
-                    lv.setAtoautodep(false);
+                    lv.setAtoAutoDep(false);
                 } else {
                     // Wait
                     Bukkit.getScheduler().runTaskLater(plugin, () -> waitDepart(lv), TICK_DELAY);
@@ -312,15 +314,15 @@ class ato {
         }
     }
 
-    static void stopActionClock(utsvehicle lv, Chest refchest, ItemMeta mat, int timecount, int stattimecount, boolean lastdoordiropen, boolean lastdoorconfirm, boolean lastreqstopping) {
+    public static void stopActionClock(UtsVehicle lv, Chest refchest, ItemMeta mat, int timecount, int stattimecount, boolean lastdoordiropen, boolean lastdoorconfirm, boolean lastreqstopping) {
         if (lv.getTrain().isValid()) {
             boolean stopped = lv.getSpeed() == 0;
-            boolean reqstopping = lv.isReqstopping();
+            boolean reqstopping = lv.isReqStopping();
             if (mat instanceof BookMeta) {
                 BookMeta bk = (BookMeta) mat;
                 int pgcount = bk.getPageCount();
-                boolean doordiropen = lv.isDoordiropen();
-                boolean doorconfirm = lv.isDoorconfirm();
+                boolean doorDirOpen = lv.isDoorDirOpen();
+                boolean doorConfirm = lv.isDoorConfirm();
                 // Test for all pages
                 for (int pgno = 1; pgno <= pgcount; pgno++) {
                     String str = bk.getPage(pgno);
@@ -328,11 +330,11 @@ class ato {
                         String[] timesplit = str.split(":", 2);
                         String[] trysplitstr = timesplit[1].split(";");
                         // Counter reset if status change
-                        if (lastdoordiropen != doordiropen || lastdoorconfirm != doorconfirm) {
+                        if (lastdoordiropen != doorDirOpen || lastdoorconfirm != doorConfirm) {
                             stattimecount = 0;
                         }
 
-                        String status = (doordiropen ? "open" : "clos") + (doorconfirm ? "ed" : "ing") + stattimecount;
+                        String status = (doorDirOpen ? "open" : "clos") + (doorConfirm ? "ed" : "ing") + stattimecount;
                         // Run book (format: open/clos + ed/ing + timecount)
                         if (stopped && timesplit[0].equals(status) || timesplit[0].equals("init") && timecount == 0) {
                             for (String onesplitstr : trysplitstr) {
@@ -346,17 +348,17 @@ class ato {
                 if (reqstopping || lastreqstopping || stopped) {
                     // Add to counter, run next tick
                     int finalStatTimeCount = stattimecount;
-                    Bukkit.getScheduler().runTaskLater(plugin, () -> stopActionClock(lv, refchest, mat, timecount + 1, finalStatTimeCount + 1, doordiropen, doorconfirm, reqstopping), 1);
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> stopActionClock(lv, refchest, mat, timecount + 1, finalStatTimeCount + 1, doorDirOpen, doorConfirm, reqstopping), 1);
                 }
             }
         }
     }
 
-    static void stopActionCmdRunner(utsvehicle lv, Chest refchest, String runstr) {
+    public static void stopActionCmdRunner(UtsVehicle lv, Chest refchest, String runstr) {
         String[] splitstr = runstr.split(" ", 2);
         String actionstr = splitstr[1];
         String[] actionstrsplit = actionstr.split(" ");
-        Location eventloc = refchest.getLocation();
+        Location eventLoc = refchest.getLocation();
         switch (splitstr[0]) {
             case "stoppos":
                 switch (actionstrsplit[0]) {
@@ -373,7 +375,7 @@ class ato {
                         if (actionstrsplit.length == 6) {
                             sl4 = actionstrsplit[3] + " " + actionstrsplit[4] + " " + actionstrsplit[5];
                         }
-                        stopPosDefault(lv, eventloc, sl3, sl4);
+                        stopPosDefault(lv, eventLoc, sl3, sl4);
                         break;
                 }
                 break;
@@ -391,19 +393,19 @@ class ato {
                         // atosign <target_speed> <x> <y> <z> (target location)
                         double[] loc = new double[3];
                         String sloc = actionstrsplit[1] + " " + actionstrsplit[2] + " " + actionstrsplit[3];
-                        getLocFromString(sloc, eventloc, loc);
+                        getLocFromString(sloc, eventLoc, loc);
                         atoSignDefault(lv, parseInt(actionstrsplit[0]), loc);
                         break;
                 }
                 break;
-            case "speedsign":
+            case "speedSign":
                 if (!actionstrsplit[0].equals("warn")) {
-                    // speedsign <speed>
-                    speedSignSet(lv, eventloc, parseInt(actionstrsplit[0]));
+                    // speedSign <speed>
+                    speedSignSet(lv, eventLoc, parseInt(actionstrsplit[0]));
                 } else {
-                    // speedsign warn <x> <y> <z> (target location)
+                    // speedSign warn <x> <y> <z> (target location)
                     String warnloc = actionstrsplit[1] + " " + actionstrsplit[2] + " " + actionstrsplit[3];
-                    speedSignWarn(lv, eventloc, warnloc);
+                    speedSignWarn(lv, eventLoc, warnloc);
                 }
                 break;
             case "signalsign":
@@ -411,13 +413,13 @@ class ato {
                     case "warn":
                         // signalsign warn <x> <y> <z> (target location)
                         String warnloc2 = actionstrsplit[1] + " " + actionstrsplit[2] + " " + actionstrsplit[3];
-                        signalSignWarn(lv, eventloc, warnloc2);
+                        signalSignWarn(lv, eventLoc, warnloc2);
                         break;
                     case "interlock":
-                        // signalsign interlock <signalorder> <priority/del> <x> <y> <z>
+                        // signalsign interlock <signalOrder> <priority/del> <x> <y> <z>
                         String[] ill3 = {actionstrsplit[0], actionstrsplit[1], actionstrsplit[2]};
                         String illoc = actionstrsplit[3] + " " + actionstrsplit[4] + " " + actionstrsplit[5];
-                        signalSignInterlock(lv, eventloc, ill3, illoc);
+                        signalSignInterlock(lv, eventLoc, ill3, illoc);
                         break;
                 }
                 break;
@@ -433,7 +435,7 @@ class ato {
                 break;
             case "set":
                 // set <x> <y> <z> <material>
-                Block b = lv.getSavedworld().getBlockAt(parseInt(actionstrsplit[0]), parseInt(actionstrsplit[1]), parseInt(actionstrsplit[2]));
+                Block b = lv.getSavedWorld().getBlockAt(parseInt(actionstrsplit[0]), parseInt(actionstrsplit[1]), parseInt(actionstrsplit[2]));
                 b.getChunk().load();
                 b.setType(Material.valueOf(actionstrsplit[3].toUpperCase()));
                 break;
@@ -484,7 +486,7 @@ class ato {
         return ao;
     }
 
-    private static String getActionCmdExecuteStr(utsvehicle lv, String[] actionstrsplit, String actionstr) {
+    private static String getActionCmdExecuteStr(UtsVehicle lv, String[] actionstrsplit, String actionstr) {
         String newexecutestr;
         // If is TrainCarts command (support MinecartGroup only)
         if (actionstrsplit[0].contains("train")) {

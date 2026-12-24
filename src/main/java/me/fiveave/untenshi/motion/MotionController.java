@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.motion;
 
 import com.bergerkiller.bukkit.coasters.TCCoasters;
 import com.bergerkiller.bukkit.coasters.tracks.TrackNode;
@@ -9,6 +9,9 @@ import com.bergerkiller.bukkit.tc.attachments.config.AttachmentModel;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartMember;
 import com.bergerkiller.bukkit.tc.properties.TrainProperties;
+import me.fiveave.untenshi.Main;
+import me.fiveave.untenshi.driver.UtsDriver;
+import me.fiveave.untenshi.vehicle.UtsVehicle;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
@@ -26,15 +29,15 @@ import java.text.DecimalFormat;
 import java.util.*;
 
 import static java.lang.Integer.parseInt;
-import static me.fiveave.untenshi.ato.*;
-import static me.fiveave.untenshi.cmds.generalMsg;
-import static me.fiveave.untenshi.events.toB8;
-import static me.fiveave.untenshi.main.*;
-import static me.fiveave.untenshi.signalsign.*;
-import static me.fiveave.untenshi.signcache.*;
-import static me.fiveave.untenshi.sounds.trainSound;
+import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.audio.Sounds.trainSound;
+import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
+import static me.fiveave.untenshi.listener.EventListener.toB8;
+import static me.fiveave.untenshi.motion.AtoController.*;
+import static me.fiveave.untenshi.sign.SignCache.*;
+import static me.fiveave.untenshi.sign.SignalSign.*;
 
-class motion {
+public class MotionController {
 
     private static final DecimalFormat df3 = new DecimalFormat("#.###");
 
@@ -45,7 +48,7 @@ class motion {
         df0.setRoundingMode(RoundingMode.HALF_EVEN);
     }
 
-    static void recursiveClockLv(utsvehicle lv) {
+    public static void recursiveClockLv(UtsVehicle lv) {
         if (lv.getTrain() != null && !lv.getTrain().isEmpty()) {
             try {
                 motionSystem(lv);
@@ -59,7 +62,7 @@ class motion {
         }
     }
 
-    static void recursiveClockLd(utsdriver ld) {
+    public static void recursiveClockLd(UtsDriver ld) {
         if (ld.isPlaying() && ld.getP().isInsideVehicle() && MinecartGroup.get(ld.getP().getVehicle()).equals(ld.getLv().getTrain())) {
             try {
                 driverSystem(ld);
@@ -75,7 +78,7 @@ class motion {
         }
     }
 
-    static TrackNode getNearestTrackNode(World world, double x, double y, double z) {
+    public static TrackNode getNearestTrackNode(World world, double x, double y, double z) {
         TCCoasters tcc = TCCoasters.getPlugin(TCCoasters.class);
         CoasterWorld cw = tcc.getCoasterWorld(world);
         TrackWorld tw = cw.getTracks();
@@ -98,96 +101,96 @@ class motion {
         return null;
     }
 
-    static void motionSystem(utsvehicle lv) {
+    public static void motionSystem(UtsVehicle lv) {
         // From Config
-        int oldbrake = lv.getBrake();
-        int oldmascon = lv.getMascon();
-        double oldspeed = lv.getSpeed();
-        double setspeed;
-        boolean stationstop = main.cfgStationSignStop;
+        int oldBrake = lv.getBrake();
+        int oldMascon = lv.getMascon();
+        double oldSpeed = lv.getSpeed();
+        double setSpeed;
+        boolean stationStop = Main.cfgStationSignStop;
         // Init train
         MinecartGroup mg = lv.getTrain();
-        TrainProperties tprop = mg.getProperties();
+        TrainProperties tProp = mg.getProperties();
         // Electric current
-        double ecold = lv.getCurrent();
+        double ecOld = lv.getCurrent();
         // Set current for current mascon
-        double ectarget = getCurrentFromNotch(oldmascon);
-        double currentpertick = lv.getCurrentpertick();
+        double ectarget = getCurrentFromNotch(oldMascon);
+        double currentPerTick = lv.getCurrentPerTick();
         // Set real current
-        if (ectarget < ecold) {
-            double ecnew = (ecold - ectarget) > currentpertick ? ecold - currentpertick : ectarget;
+        if (ectarget < ecOld) {
+            double ecnew = (ecOld - ectarget) > currentPerTick ? ecOld - currentPerTick : ectarget;
             lv.setCurrent(ecnew);
-            if ((int) getNotchFromCurrent(ecold) != (int) getNotchFromCurrent(ecnew)) {
+            if ((int) getNotchFromCurrent(ecOld) != (int) getNotchFromCurrent(ecnew)) {
                 trainSound(lv, "accel_off");
             }
-        } else if (ectarget > ecold) {
-            double ecnew = (ectarget - ecold) > currentpertick ? ecold + currentpertick : ectarget;
+        } else if (ectarget > ecOld) {
+            double ecnew = (ectarget - ecOld) > currentPerTick ? ecOld + currentPerTick : ectarget;
             lv.setCurrent(ecnew);
-            if ((int) getNotchFromCurrent(ecold) != (int) getNotchFromCurrent(ecnew)) {
+            if ((int) getNotchFromCurrent(ecOld) != (int) getNotchFromCurrent(ecnew)) {
                 trainSound(lv, "accel_on");
             }
         }
         // Brake cylinder pressure
-        double bcpnow = lv.getBcpressure();
+        double bcpnow = lv.getBcPressure();
         // Set pressure for current brake
-        double bcptarget = getPressureFromBrake(oldbrake);
-        double bcppertick = lv.getBcppertick();
-        double ebbcppertick = lv.getEbbcppertick();
+        double bcptarget = getPressureFromBrake(oldBrake);
+        double bcpPerTick = lv.getBcpPerTick();
+        double ebBcpPerTick = lv.getEbBcpPerTick();
         // Set real pressure
         if (bcptarget < bcpnow) {
-            lv.setBcpressure((bcpnow - bcptarget) > bcppertick ? bcpnow - bcppertick : bcptarget);
+            lv.setBcPressure((bcpnow - bcptarget) > bcpPerTick ? bcpnow - bcpPerTick : bcptarget);
             trainSound(lv, "brake_release");
         } else if (bcptarget > bcpnow) {
-            double selbcppertick = (lv.getBrake() == 9 ? ebbcppertick : bcppertick);
-            lv.setBcpressure((bcptarget - bcpnow) > selbcppertick ? bcpnow + selbcppertick : bcptarget);
+            double selbcppertick = (lv.getBrake() == 9 ? ebBcpPerTick : bcpPerTick);
+            lv.setBcPressure((bcptarget - bcpnow) > selbcppertick ? bcpnow + selbcppertick : bcptarget);
             trainSound(lv, "brake_apply");
         }
         // Slope speed adjust
         HeadAndTailResult result = getHeadAndTailResult(mg);
         double slopeaccel = getSlopeAccel(result.headLoc, result.tailLoc);
         // Accel and decel
-        double accelnow = accelSwitch(lv, oldspeed, (int) (getNotchFromCurrent(ecold)));
-        double decelnow = decelSwitch(lv, oldspeed, slopeaccel);
-        if (lv.getDooropen() == 0) {
+        double accelnow = accelSwitch(lv, oldSpeed, (int) (getNotchFromCurrent(ecOld)));
+        double decelnow = decelSwitch(lv, oldSpeed, slopeaccel);
+        if (lv.getDoorOpen() == 0) {
             // If door is closed
-            setspeed = oldspeed //
+            setSpeed = oldSpeed //
                     + accelnow * ONE_TICK_IN_S // Acceleration
                     - decelnow * ONE_TICK_IN_S; // Deceleration (speed drop included)
             // Prevent negative speed
-            if (setspeed < 0) {
-                setspeed = 0;
+            if (setSpeed < 0) {
+                setSpeed = 0;
             }
             // Prevent speed over 360 km/h (TC Limit)
-            if (setspeed > 360) {
-                setspeed = 360;
+            if (setSpeed > 360) {
+                setSpeed = 360;
             }
         } else {
             // If door is open
-            setspeed = 0;
-            if (oldmascon > 0) {
+            setSpeed = 0;
+            if (oldMascon > 0) {
                 lv.setMascon(0);
             }
         }
         // Set final speed
-        lv.setSpeed(setspeed);
+        lv.setSpeed(setSpeed);
         if (lv.getSoundController() != null) {
             lv.getSoundController().tick(lv);
         }
         // Cancel TC motion-related sign actions
-        if (!stationstop) mg.getActions().clear();
+        if (!stationStop) mg.getActions().clear();
         // Shock when stopping
-        String shock = setspeed == 0 && setspeed < oldspeed ? " " + ChatColor.GRAY + String.format("%.2f km/h/s", decelnow) : "";
+        String shock = setSpeed == 0 && setSpeed < oldSpeed ? " " + ChatColor.GRAY + String.format("%.2f km/h/s", decelnow) : "";
         // Combine properties and action bar
         double blockpertick = 0;
         try {
-            blockpertick = Double.parseDouble(df3.format(setspeed / 72));
+            blockpertick = Double.parseDouble(df3.format(setSpeed / 72));
         } catch (NumberFormatException ignored) {
         }
-        tprop.setSpeedLimit(blockpertick);
+        tProp.setSpeedLimit(blockpertick);
         mg.setForwardForce(blockpertick);
-        mg.setProperties(tprop);
+        mg.setProperties(tProp);
         // Combine properties and action bar
-        doorLogic(lv, tprop);
+        doorLogic(lv, tProp);
         // Get signal update when warn (if signal speed isn't same)
         catchSignalUpdate(lv);
         // Interlocking stuff
@@ -197,8 +200,8 @@ class motion {
         // ATO (Must be placed after actions)
         atoSys(lv, mg);
         // Stop action
-        if (lv.getStopactionpos() != null) {
-            Chest refchest = getChestFromLoc(lv.getStopactionpos());
+        if (lv.getStopActionPos() != null) {
+            Chest refchest = getChestFromLoc(lv.getStopActionPos());
             // Train stopping at station
             if (refchest != null) {
                 // Test for all items in chest
@@ -207,26 +210,26 @@ class motion {
                     if (item != null) {
                         ItemMeta mat = item.getItemMeta();
                         if (mat != null) {
-                            stopActionClock(lv, refchest, mat, 0, 0, lv.isDoordiropen(), lv.isDoorconfirm(), true);
+                            stopActionClock(lv, refchest, mat, 0, 0, lv.isDoorDirOpen(), lv.isDoorConfirm(), true);
                         }
                     }
                 }
-                lv.setStopactionpos(null);
+                lv.setStopActionPos(null);
             }
         }
         // Stop position
         stopPos(lv, shock);
     }
 
-    static void driverSystem(utsdriver ld) {
-        utsvehicle lv = ld.getLv();
+    public static void driverSystem(UtsDriver ld) {
+        UtsVehicle lv = ld.getLv();
         // Combine properties and action bar
         String doortxt = doorText(lv);
         // Display speed
         String speedcolor = "";
-        if (lv.getAtsping() > 0 || lv.getAtsforced() == 2) {
+        if (lv.getAtspPing() > 0 || lv.getAtsForced() == 2) {
             speedcolor += ChatColor.RED;
-        } else if (lv.isAtspnear()) {
+        } else if (lv.isAtspNear()) {
             speedcolor += ChatColor.GOLD;
         } else {
             speedcolor += ChatColor.WHITE;
@@ -235,7 +238,7 @@ class motion {
         String displaySpeed = add3ZeroPadding(formattedSpeed);
         boolean showstoppos = false;
         int stopdistcm = 0;
-        if (lv.getStoppos() != null) {
+        if (lv.getStopPos() != null) {
             StopPosResult spresult = getStopPosResult(lv);
             stopdistcm = spresult.stopdistcm;
             if (spresult.stopdist <= 5 && lv.getSpeed() != 0) showstoppos = true;
@@ -243,7 +246,7 @@ class motion {
         // Action bar
         String actionbarmsg = getCtrlText(lv) + ChatColor.WHITE + " | " + displaySpeed + ChatColor.GRAY + " km/h" // speed
                 + ChatColor.WHITE + " | " + add3ZeroPadding(ChatColor.WHITE + String.valueOf(Math.round(lv.getCurrent()))) + ChatColor.GRAY + " A" // current
-                + ChatColor.WHITE + " | " + add3ZeroPadding(ChatColor.WHITE + String.valueOf(Math.round(lv.getBcpressure()))) + ChatColor.GRAY + " kPa" // brake cylinder pressure
+                + ChatColor.WHITE + " | " + add3ZeroPadding(ChatColor.WHITE + String.valueOf(Math.round(lv.getBcPressure()))) + ChatColor.GRAY + " kPa" // brake cylinder pressure
                 + ChatColor.WHITE + " | " + add3ZeroPadding(ChatColor.WHITE + String.valueOf(ld.getPoints())) + ChatColor.GRAY + " pts" // points
                 + ChatColor.WHITE + " | " + (showstoppos ? add3ZeroPadding(ChatColor.WHITE + String.valueOf(stopdistcm)) + ChatColor.GRAY + " cm" : doortxt); // stop position or door status
         ld.getP().spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(actionbarmsg));
@@ -253,8 +256,8 @@ class motion {
         }
     }
 
-    private static void interlocking(utsvehicle lv) {
-        Location[] oldposlist = lv.getIlposlist();
+    private static void interlocking(UtsVehicle lv) {
+        Location[] oldposlist = lv.getIlPosList();
         if (oldposlist == null || oldposlist.length == 0) {
             return;
         }
@@ -270,7 +273,7 @@ class motion {
         // mg2: other trains
         for (MinecartGroup mg2 : vehicle.keySet()) {
             if (!mg2.equals(lv.getTrain())) {
-                utsvehicle lv2 = vehicle.get(mg2);
+                UtsVehicle lv2 = vehicle.get(mg2);
                 if (lv2 != null) {
                     furthestoccupied = getRsOccupied(lv2, oldposlist, furthestoccupied);
                     furthestoccupied = getIlPosOccupied(lv2, oldposlist, furthestoccupied);
@@ -283,33 +286,33 @@ class motion {
         int furthestsignoccupied = interlockUpdateSignals(lv, furthestoccupied, oldposlist);
         // Set as occupied
         Location[] newiloccupied = new Location[furthestsignoccupied];
-        // Put in ilposoccupied
+        // Put in ilPosOccupied
         System.arraycopy(oldposlist, 0, newiloccupied, 0, furthestsignoccupied);
-        lv.setIlposoccupied(newiloccupied);
+        lv.setIlPosOccupied(newiloccupied);
         // Delete other's resettable sign (check all locations to prevent bug)
         Arrays.stream(newiloccupied).forEach(eachloc -> deleteOthersRs(lv, eachloc));
     }
 
-    private static int interlockUpdateSignals(utsvehicle lv, int furthestoccupied, Location[] oldposlist) {
+    private static int interlockUpdateSignals(UtsVehicle lv, int furthestoccupied, Location[] oldposlist) {
         int furthestsignoccupied = 0;
         SignalOrderPtnResult result = getSignalOrderPtnResult(lv);
         int orderno = 0;
         // Set signs with new signal and speed
         // Prevent repeated updating
-        Location[] rslist = lv.getRsposlist();
-        if (lv.getIlposoccupied() == null || lv.getIlposoccupied().length < furthestoccupied + 1) {
+        Location[] rslist = lv.getRsPosList();
+        if (lv.getIlPosOccupied() == null || lv.getIlPosOccupied().length < furthestoccupied + 1) {
             boolean usesinglepattern = result.usesinglepattern;
             // Not use single pattern then delete
             if (!usesinglepattern) {
-                lv.setSinglepsp(MAX_SPEED);
-                lv.setSinglepsign(null);
+                lv.setSinglePSp(MAX_SPEED);
+                lv.setSinglePSign(null);
             }
             // For first sign detection
             boolean firstsign = false;
             for (int signno = furthestoccupied; signno >= 0; signno--) {
                 // settable: Sign to be set
                 Location oldsignloc = oldposlist[signno];
-                // Not update signal if in rsposlist already
+                // Not update signal if in rsPosList already
                 boolean tonext = false;
                 if (rslist != null) {
                     for (Location rs : rslist) {
@@ -335,18 +338,18 @@ class motion {
                             if (!firstsign) {
                                 firstsign = true;
                                 // First run: set target
-                                lv.setSinglepsp(sp);
-                                lv.setSinglepsign(getRealSignLoc(settable.getLocation()));
-                            } else if (lv.getSinglepsign() != null) {
+                                lv.setSinglePSp(sp);
+                                lv.setSinglePSign(getRealSignLoc(settable.getLocation()));
+                            } else if (lv.getSinglePSign() != null) {
                                 // Other runs: set signals to match single braking pattern
-                                Location actualTargetRefPos = getActualRefPos(lv.getSinglepsign());
+                                Location actualTargetRefPos = getActualRefPos(lv.getSinglePSign());
                                 Location actualSignRefPos = getActualRefPos(getRealSignLoc(settable.getLocation()));
                                 double actualdist = distFormula(actualTargetRefPos, actualSignRefPos);
                                 double slopeaccel = getSlopeAccel(actualTargetRefPos, actualSignRefPos);
                                 int index = result.halfptnlen - 1;
                                 for (int i = index; i >= orderno; i--) {
                                     int testsp = result.ptnsisp[i];
-                                    double testdist = getSingleReqdist(lv, testsp, lv.getSinglepsp(), 8, slopeaccel, 0);
+                                    double testdist = getSingleReqdist(lv, testsp, lv.getSinglePSp(), 8, slopeaccel, 0);
                                     // Try until braking distance is shorter
                                     if (testdist < actualdist || testsp < sp) {
                                         break;
@@ -390,10 +393,10 @@ class motion {
         return furthestsignoccupied;
     }
 
-    private static boolean isNotPriority(utsvehicle lv, utsvehicle lv2, int searchstart, Location[] oldposlist) {
+    private static boolean isNotPriority(UtsVehicle lv, UtsVehicle lv2, int searchstart, Location[] oldposlist) {
         // Check for priority
         // Fighting with other's unoccupied interlocking route
-        Location[] il2poslist = lv2.getIlposlist();
+        Location[] il2poslist = lv2.getIlPosList();
         if (il2poslist != null) {
             int[] blocked = getIlBlocked(searchstart, oldposlist, il2poslist);
             int thisblocked = blocked[0];
@@ -421,9 +424,9 @@ class motion {
                 // Is first priority? If yes then continue, if no then wait
                 boolean further = thisblocked > otherblocked;
                 boolean samesign = firstsign == lastsign;
-                boolean queuetimelate = lv.getIlenterqueuetime() > lv2.getIlenterqueuetime();
-                boolean prioritylow = lv.getIlpriority() < lv2.getIlpriority();
-                boolean priorityequal = lv.getIlpriority() == lv2.getIlpriority();
+                boolean queuetimelate = lv.getIlEnterQueueTime() > lv2.getIlEnterQueueTime();
+                boolean prioritylow = lv.getIlPriority() < lv2.getIlPriority();
+                boolean priorityequal = lv.getIlPriority() == lv2.getIlPriority();
                 return further && samesign && (prioritylow || priorityequal && queuetimelate);
 
             }
@@ -431,16 +434,16 @@ class motion {
         return false;
     }
 
-    private static int getIlPosOccupied(utsvehicle lv2, Location[] oldposlist, int furthestoccupied) {
+    private static int getIlPosOccupied(UtsVehicle lv2, Location[] oldposlist, int furthestoccupied) {
         // Check occupied interlocking path of other trains
-        Location[] il2posoccupied = lv2.getIlposoccupied();
+        Location[] il2posoccupied = lv2.getIlPosOccupied();
         if (il2posoccupied != null) {
             // Create a list for O(n) lookups
             List<Location> loclist = Arrays.asList(il2posoccupied);
             for (int i = 0; i < oldposlist.length; i++) {
                 if (loclist.contains(oldposlist[i]) && i < furthestoccupied) {
                     /* Note: If signal at furthestoccupied is not 0 km/h, train at back may collide with front,
-                    but if this is to be prevented, train at back can never proceed (because ilposoccupied cannot be cleared) */
+                    but if this is to be prevented, train at back can never proceed (because ilPosOccupied cannot be cleared) */
                     furthestoccupied = i;
                     break;
                 }
@@ -449,9 +452,9 @@ class motion {
         return furthestoccupied;
     }
 
-    private static int getRsOccupied(utsvehicle lv2, Location[] oldposlist, int furthestoccupied) {
+    private static int getRsOccupied(UtsVehicle lv2, Location[] oldposlist, int furthestoccupied) {
         // Check resettable sign of other trains
-        Location[] rssign2locs = lv2.getRsposlist();
+        Location[] rssign2locs = lv2.getRsPosList();
         if (rssign2locs != null) {
             SignalOrderPtnResult result2 = getSignalOrderPtnResult(lv2);
             // Create a map for O(n) lookups with index
@@ -463,7 +466,7 @@ class motion {
                 Location key = oldposlist[i];
                 if (locmap.containsKey(key)) {
                     int j = locmap.get(key);
-                    int minno = Math.min(result2.halfptnlen - 1, Math.max(0, j - lv2.getRsoccupiedpos()));
+                    int minno = Math.min(result2.halfptnlen - 1, Math.max(0, j - lv2.getRsOccupiedPos()));
                     if (i < furthestoccupied && result2.ptnsisp[minno] == 0) {
                         furthestoccupied = i;
                         break;
@@ -502,7 +505,7 @@ class motion {
         return blocked;
     }
 
-    private static String getCtrlText(utsvehicle lv) {
+    private static String getCtrlText(UtsVehicle lv) {
         String ctrltext, braketext;
         int mascon = lv.getMascon();
         int brake = lv.getBrake();
@@ -518,12 +521,12 @@ class motion {
         } else {
             ctrltext = ChatColor.GREEN + "P" + mascon;
         }
-        ctrltext = !lv.isTwohandled() ? (brake == 0 ? ctrltext : braketext) : ctrltext + ChatColor.WHITE + " | " + braketext;
+        ctrltext = !lv.isTwoHandled() ? (brake == 0 ? ctrltext : braketext) : ctrltext + ChatColor.WHITE + " | " + braketext;
         return ctrltext;
     }
 
-    private static void stopPos(utsvehicle lv, String shock) {
-        if (lv.isReqstopping()) {
+    private static void stopPos(UtsVehicle lv, String shock) {
+        if (lv.isReqStopping()) {
             // Get stop location
             StopPosResult spresult = getStopPosResult(lv);
             // Start Overrun (prevent escaping overrun over 144 km/h)
@@ -532,16 +535,16 @@ class motion {
             }
             // Rewards and penalties
             // In station EB
-            if (lv.getMascon() == -9 && !lv.isStaeb() && !main.cfgAllowEbStop) {
-                lv.setStaeb(true);
+            if (lv.getMascon() == -9 && !lv.isStaEb() && !Main.cfgAllowEbStop) {
+                lv.setStaEb(true);
             }
             // In station accel
-            if (!(lv.getMascon() < 1 || lv.isStaaccel() || lv.isFixstoppos() || main.cfgAllowReaccel)) {
-                lv.setStaaccel(true);
+            if (!(lv.getMascon() < 1 || lv.isStaAccel() || lv.isFixStopPos() || Main.cfgAllowReaccel)) {
+                lv.setStaAccel(true);
             }
             // Stop positions
             // <= 1 m by default (Within stop margin)
-            if (spresult.stopdist <= lv.getStopmargin() && lv.getSpeed() == 0) {
+            if (spresult.stopdist <= lv.getStopMargin() && lv.getSpeed() == 0) {
                 // 25 cm
                 if (spresult.stopdist <= 0.25) {
                     showStopPos(lv, "stoppos_perfect", spresult.stopdistcm, shock, 10);
@@ -557,9 +560,9 @@ class motion {
                 stopProcedure(lv);
             }
             // < 50 m
-            else if (spresult.stopdist < 50 && lv.getSpeed() == 0 && lv.isOverrun() && !lv.isFixstoppos()) {
-                lv.setFixstoppos(true);
-                lv.setStaaccel(false);
+            else if (spresult.stopdist < 50 && lv.getSpeed() == 0 && lv.isOverrun() && !lv.isFixStopPos()) {
+                lv.setFixStopPos(true);
+                lv.setStaAccel(false);
                 if (noFreemodeOrATO(lv.getLd())) {
                     pointCounter(lv.getLd(), ChatColor.YELLOW, getLang("stoppos_over") + " ", Math.toIntExact(-Math.round(spresult.stopdist)), shock);
                 } else {
@@ -571,17 +574,17 @@ class motion {
                 if (noFreemodeOrATO(lv.getLd())) {
                     ebUntilRestoreInit(lv.getLd(), getLang("stoppos_seriousover"));
                 } else {
-                    lv.setReqstopping(false);
+                    lv.setReqStopping(false);
                     lv.setOverrun(false);
-                    lv.setStopactionpos(null);
+                    lv.setStopActionPos(null);
                 }
             }
         }
     }
 
-    static StopPosResult getStopPosResult(utsvehicle lv) {
-        Location stoppos = lv.getStoppos();
-        Location cartactualpos = getDriverseatActualPos(lv);
+    public static StopPosResult getStopPosResult(UtsVehicle lv) {
+        Location stoppos = lv.getStopPos();
+        Location cartactualpos = getDriverSeatActualPos(lv);
         // Add vector for stop position offset
         Vector cartoffsetvector = getCartOffsetVector(lv, cartactualpos);
         double stopdist = distFormula(stoppos, cartactualpos.add(cartoffsetvector));
@@ -589,20 +592,20 @@ class motion {
         return new StopPosResult(stopdist, stopdistcm);
     }
 
-    static Vector getCartOffsetVector(utsvehicle lv, Location cartactualpos) {
-        Vector cartoffsetvector = cartactualpos.toVector().subtract(lv.getDriverseat().getEntity().getLocation().toVector());
+    public static Vector getCartOffsetVector(UtsVehicle lv, Location cartactualpos) {
+        Vector cartoffsetvector = cartactualpos.toVector().subtract(lv.getDriverSeat().getEntity().getLocation().toVector());
         if (cartoffsetvector.length() != 0) {
-            cartoffsetvector = cartoffsetvector.normalize().multiply(lv.getStopposoffset());
+            cartoffsetvector = cartoffsetvector.normalize().multiply(lv.getStopPosOffset());
         }
         return cartoffsetvector;
     }
 
-    private static void ebUntilRestoreInit(utsdriver ld, String s) {
+    private static void ebUntilRestoreInit(UtsDriver ld, String s) {
         if (ld != null) {
-            if (ld.getLv().getAtsforced() != 2) {
+            if (ld.getLv().getAtsForced() != 2) {
                 generalMsg(ld.getP(), ChatColor.RED, s);
             }
-            ld.getLv().setAtsforced(2);
+            ld.getLv().setAtsForced(2);
             ld.getLv().setBrake(9);
             ld.getLv().setMascon(0);
             if (ld.getLv().getSpeed() == 0) {
@@ -611,74 +614,74 @@ class motion {
         }
     }
 
-    private static void doorLogic(utsvehicle lv, TrainProperties tprop) {
+    private static void doorLogic(UtsVehicle lv, TrainProperties tProp) {
         // Door (enter and exit train, open = 1, close = 0)
-        if (lv.isDoordiropen() && lv.getDooropen() < 1) {
-            double openvalue = lv.getDooropen() + lv.getDooropenspeed() / TICKS_IN_1_S;
-            lv.setDooropen(openvalue > 1 ? 1 : openvalue);
-        } else if (!lv.isDoordiropen() && lv.getDooropen() > 0) {
-            double closevalue = lv.getDooropen() - lv.getDoorclosespeed() / TICKS_IN_1_S;
-            lv.setDooropen(closevalue < 0 ? 0 : closevalue);
+        if (lv.isDoorDirOpen() && lv.getDoorOpen() < 1) {
+            double openvalue = lv.getDoorOpen() + lv.getDoorOpenSpeed() / TICKS_IN_1_S;
+            lv.setDoorOpen(openvalue > 1 ? 1 : openvalue);
+        } else if (!lv.isDoorDirOpen() && lv.getDoorOpen() > 0) {
+            double closevalue = lv.getDoorOpen() - lv.getDoorCloseSpeed() / TICKS_IN_1_S;
+            lv.setDoorOpen(closevalue < 0 ? 0 : closevalue);
         }
-        if (!lv.isDoorconfirm() && (lv.getDooropen() == 0 || lv.getDooropen() == 1)) {
-            lv.setDoorconfirm(true);
+        if (!lv.isDoorConfirm() && (lv.getDoorOpen() == 0 || lv.getDoorOpen() == 1)) {
+            lv.setDoorConfirm(true);
         }
         // Open / close at half
-        if (!lv.isDoorconfirm()) {
-            boolean canenter = tprop.getPlayersEnter();
-            boolean canexit = tprop.getPlayersExit();
-            boolean opencondition = lv.getDooropen() > 0.5;
+        if (!lv.isDoorConfirm()) {
+            boolean canenter = tProp.getPlayersEnter();
+            boolean canexit = tProp.getPlayersExit();
+            boolean opencondition = lv.getDoorOpen() > 0.5;
             if (opencondition != canenter || opencondition != canexit) {
-                tprop.setPlayersEnter(opencondition);
-                tprop.setPlayersExit(opencondition);
+                tProp.setPlayersEnter(opencondition);
+                tProp.setPlayersExit(opencondition);
             }
         }
     }
 
-    private static String doorText(utsvehicle lv) {
+    private static String doorText(UtsVehicle lv) {
         // Door text
-        String door = lv.isDoordiropen() ? ChatColor.GREEN + "<|>" : ChatColor.RED + ">|<";
-        int openpercent = (int) Math.round(lv.getDooropen() * 100);
-        return lv.getAtostoptime() != -1 && lv.isDoordiropen() ? ChatColor.GOLD + "..." + lv.getAtostoptime() / 20 : door + " " + add3ZeroPadding(ChatColor.WHITE + String.valueOf(openpercent)) + "%";
+        String door = lv.isDoorDirOpen() ? ChatColor.GREEN + "<|>" : ChatColor.RED + ">|<";
+        int openpercent = (int) Math.round(lv.getDoorOpen() * 100);
+        return lv.getAtoStopTime() != -1 && lv.isDoorDirOpen() ? ChatColor.GOLD + "..." + lv.getAtoStopTime() / 20 : door + " " + add3ZeroPadding(ChatColor.WHITE + String.valueOf(openpercent)) + "%";
     }
 
-    private static void catchSignalUpdate(utsvehicle lv) {
-        Location signalloc = lv.getLastsisign();
-        if (signalloc != null && lv.getLastsisp() != MAX_SPEED) {
+    private static void catchSignalUpdate(UtsVehicle lv) {
+        Location signalloc = lv.getLastSiSign();
+        if (signalloc != null && lv.getLastSiSp() != MAX_SPEED) {
             Sign warnsign = getSignFromLoc(signalloc);
             if (warnsign == null) return;
             String[] warnstr = warnsign.getLine(2).split(" ");
             String warnsi = warnstr[1];
             int warnsp = parseInt(warnstr[2]);
             // Detect difference (sign speed now != saved sign speed)
-            if (warnsp != lv.getLastsisp()) {
-                int oldsignallimit = lv.getLastsisp();
-                lv.setLastsisp(warnsp);
+            if (warnsp != lv.getLastSiSp()) {
+                int oldsignallimit = lv.getLastSiSp();
+                lv.setLastSiSp(warnsp);
                 String signalmsg = signalName(warnsi);
                 // If red light
-                if (lv.getAtsforced() == 2 && lv.getSignallimit() == 0) {
+                if (lv.getAtsForced() == 2 && lv.getSignalLimit() == 0) {
                     // Update signal limit and resettable sign
-                    lv.setSignallimit(warnsp);
+                    lv.setSignalLimit(warnsp);
                     Location realloc = getRealRefLoc(signalloc);
                     shiftRs(lv, realloc);
                     updatePassedSignal(lv, realloc);
                 }
-                if (lv.getSafetysystype().equals("atc")) {
-                    warnsp = Math.min(warnsp, lv.getSpeedlimit());
+                if (lv.getSafetySysType().equals("atc")) {
+                    warnsp = Math.min(warnsp, lv.getSpeedLimit());
                 }
                 String speedlimittxt = warnsp >= MAX_SPEED ? getLang("speedlimit_del") : warnsp + " km/h";
-                if (!lv.getSafetysystype().equals("atc") || warnsp != Math.min(oldsignallimit, lv.getSpeedlimit())) {
+                if (!lv.getSafetySysType().equals("atc") || warnsp != Math.min(oldsignallimit, lv.getSpeedLimit())) {
                     generalMsg(lv.getLd(), ChatColor.YELLOW, getLang("signal_change") + " " + signalmsg + ChatColor.GRAY + " " + speedlimittxt);
                 }
             }
         }
     }
 
-    private static void safetySys(utsvehicle lv, MinecartGroup mg) {
+    private static void safetySys(UtsVehicle lv, MinecartGroup mg) {
         double speed = lv.getSpeed();
         double minspeedlimit = minSpeedLimit(lv);
         boolean isoverspeed0 = speed > minspeedlimit;
-        boolean isoverspeed3 = speed > minspeedlimit + 3 || lv.getSignallimit() == 0;
+        boolean isoverspeed3 = speed > minspeedlimit + 3 || lv.getSignalLimit() == 0;
         double lowerSpeed = minspeedlimit;
         // 0.0625 from result of getting mg.head() y-location
         HeadAndTailResult result = getHeadAndTailResult(mg);
@@ -697,59 +700,59 @@ class motion {
         double reqspdist;
         double distnow = Double.MAX_VALUE;
         // TC forced stop (e.g. wait distance)
-        if (lv.getAtsping() == 0 && lv.getAtsforced() != -1 && (mg.isObstacleAhead(Math.max(mg.getProperties().getWaitDistance(), 0), true, false) || mg.isObstacleAhead(0.001, false, true))) {
-            lv.setAtsping(2);
-            lv.setAtsforced(-1);
+        if (lv.getAtspPing() == 0 && lv.getAtsForced() != -1 && (mg.isObstacleAhead(Math.max(mg.getProperties().getWaitDistance(), 0), true, false) || mg.isObstacleAhead(0.001, false, true))) {
+            lv.setAtspPing(2);
+            lv.setAtsForced(-1);
             lv.setBrake(9);
             lv.setMascon(0);
             generalMsg(lv.getLd(), ChatColor.RED, getLang("tcblocking"));
         }
-        if (lv.getAtsforced() == -1 && lv.getAtsping() > 0 && lv.getMascon() == -9) {
-            lv.setSpeed(Math.max(speed - lv.getEbdecel() * ONE_TICK_IN_S * 45 / 7, 0));
+        if (lv.getAtsForced() == -1 && lv.getAtspPing() > 0 && lv.getMascon() == -9) {
+            lv.setSpeed(Math.max(speed - lv.getEbDecel() * ONE_TICK_IN_S * 45 / 7, 0));
         }
         // If no obstacle need braking in 2s then release
-        if (lv.getAtsforced() == -1 && !mg.isObstacleAhead(mg.getProperties().getWaitDistance() + getThinkingDistance(lv, speed, lowerSpeed, 8, slopeaccel, 0) * 2, true, true)) {
-            lv.setAtsforced(0);
+        if (lv.getAtsForced() == -1 && !mg.isObstacleAhead(mg.getProperties().getWaitDistance() + getThinkingDistance(lv, speed, lowerSpeed, 8, slopeaccel, 0) * 2, true, true)) {
+            lv.setAtsForced(0);
         }
         // Find either single braking pattern, signal or speed limit distance, figure out which has the greatest priority (distnow - reqdist is the smallest value)
         boolean considersinglep = true;
-        if (lv.getSinglepsign() != null && lv.getSinglepsp() != MAX_SPEED) {
-            Location actualSinglepRefPos = getActualRefPos(lv.getSinglepsign());
+        if (lv.getSinglePSign() != null && lv.getSinglePSp() != MAX_SPEED) {
+            Location actualSinglepRefPos = getActualRefPos(lv.getSinglePSign());
             slopeaccelsinglep = getSlopeAccel(actualSinglepRefPos, result.tailLoc);
-            reqsinglepdist = getSingleReqdist(lv, speed, lv.getSinglepsp(), 6, slopeaccelsinglep, 0);
+            reqsinglepdist = getSingleReqdist(lv, speed, lv.getSinglePSp(), 6, slopeaccelsinglep, 0);
             singlepdist = distFormula(actualSinglepRefPos, result.headLoc);
             singlepdistdiff = singlepdist - reqsinglepdist;
-            // Prevent brake cannot be released due to singlepsp being lowerSpeed despite being far away
+            // Prevent brake cannot be released due to singlePSp being lowerSpeed despite being far away
             if (singlepdistdiff > div3p6(speed) * 5) considersinglep = false;
         }
-        if (lv.getLastsisign() != null && lv.getLastsisp() != MAX_SPEED) {
-            Location actualSiRefPos = getActualRefPos(lv.getLastsisign());
+        if (lv.getLastSiSign() != null && lv.getLastSiSp() != MAX_SPEED) {
+            Location actualSiRefPos = getActualRefPos(lv.getLastSiSign());
             slopeaccelsi = getSlopeAccel(actualSiRefPos, result.tailLoc);
-            reqsidist = getSingleReqdist(lv, speed, lv.getLastsisp(), 6, slopeaccelsi, 0);
+            reqsidist = getSingleReqdist(lv, speed, lv.getLastSiSp(), 6, slopeaccelsi, 0);
             signaldist = distFormula(actualSiRefPos, result.headLoc);
             signaldistdiff = signaldist - reqsidist;
         }
-        if (lv.getLastspsign() != null && lv.getLastspsp() != MAX_SPEED) {
-            Location actualSpRefPos = getActualRefPos(lv.getLastspsign());
+        if (lv.getLastSpSign() != null && lv.getLastSpSp() != MAX_SPEED) {
+            Location actualSpRefPos = getActualRefPos(lv.getLastSpSign());
             slopeaccelsp = getSlopeAccel(actualSpRefPos, result.tailLoc);
-            reqspdist = getSingleReqdist(lv, speed, lv.getLastspsp(), 6, slopeaccelsp, 0);
+            reqspdist = getSingleReqdist(lv, speed, lv.getLastSpSp(), 6, slopeaccelsp, 0);
             speeddist = distFormula(actualSpRefPos, result.headLoc);
             speeddistdiff = speeddist - reqspdist;
         }
         // Check priority
         double priority = Math.min(singlepdistdiff, Math.min(signaldistdiff, speeddistdiff));
-        if (lv.getSinglepsign() != null && lv.getSinglepsp() != MAX_SPEED && priority == singlepdistdiff && considersinglep) {
-            lowerSpeed = lv.getSinglepsp();
+        if (lv.getSinglePSign() != null && lv.getSinglePSp() != MAX_SPEED && priority == singlepdistdiff && considersinglep) {
+            lowerSpeed = lv.getSinglePSp();
             distnow = singlepdist;
             slopeaccel = slopeaccelsinglep;
         }
-        if (lv.getLastsisign() != null && lv.getLastsisp() != MAX_SPEED && priority == signaldistdiff) {
-            lowerSpeed = lv.getLastsisp();
+        if (lv.getLastSiSign() != null && lv.getLastSiSp() != MAX_SPEED && priority == signaldistdiff) {
+            lowerSpeed = lv.getLastSiSp();
             distnow = signaldist;
             slopeaccel = slopeaccelsi;
         }
-        if (lv.getLastspsign() != null && lv.getLastspsp() != MAX_SPEED && priority == speeddistdiff) {
-            lowerSpeed = lv.getLastspsp();
+        if (lv.getLastSpSign() != null && lv.getLastSpSp() != MAX_SPEED && priority == speeddistdiff) {
+            lowerSpeed = lv.getLastSpSp();
             distnow = speeddist;
             slopeaccel = slopeaccelsp;
         }
@@ -758,72 +761,72 @@ class motion {
         double reqdist8 = getSingleReqdist(lv, speed, lowerSpeed, 8, slopeaccel, 0);
         // Actual controlling part
         // Check if next is red light
-        boolean nextredlight = lv.getLastsisp() == 0 && (priority == signaldistdiff || priority == singlepdistdiff);
+        boolean nextredlight = lv.getLastSiSp() == 0 && (priority == signaldistdiff || priority == singlepdistdiff);
         // tempdist is for anti-ATS-run, stop at 1 m before 0 km/h signal
         double tempdist = nextredlight ? Math.max(distnow - 1, 0) : distnow;
         // Pattern run
         if (tempdist < reqdist7 && speed > lowerSpeed + 3 || isoverspeed3) {
             // Or SPAD (0 km/h signal) EB
-            if ((tempdist < reqdist8 || lv.getSignallimit() == 0) && lv.getAtsping() != 2) {
+            if ((tempdist < reqdist8 || lv.getSignalLimit() == 0) && lv.getAtspPing() != 2) {
                 lv.setBrake(9);
                 lv.setMascon(0);
-                lv.setAtsping(2);
-                pointCounter(lv.getLd(), ChatColor.RED, lv.getSafetysystype().toUpperCase() + " " + getLang("p_eb") + " ", -5, "");
-            } else if (lv.getAtsping() == 0) {
+                lv.setAtspPing(2);
+                pointCounter(lv.getLd(), ChatColor.RED, lv.getSafetySysType().toUpperCase() + " " + getLang("p_eb") + " ", -5, "");
+            } else if (lv.getAtspPing() == 0) {
                 toB8(lv);
-                lv.setAtsping(1);
-                pointCounter(lv.getLd(), ChatColor.RED, lv.getSafetysystype().toUpperCase() + " " + getLang("p_b8") + " ", -5, "");
+                lv.setAtspPing(1);
+                pointCounter(lv.getLd(), ChatColor.RED, lv.getSafetySysType().toUpperCase() + " " + getLang("p_b8") + " ", -5, "");
             }
-        } else if (speed <= lowerSpeed + 3 && !isoverspeed0 && lv.getAtsforced() != 2 && lv.getAtsforced() != -1) {
-            lv.setAtsping(0);
+        } else if (speed <= lowerSpeed + 3 && !isoverspeed0 && lv.getAtsForced() != 2 && lv.getAtsForced() != -1) {
+            lv.setAtspPing(0);
         }
         // Pattern near
         boolean pnear = (tempdist < reqdist8 + div3p6(speed) * 5 && lv.getSpeed() > lowerSpeed) || isoverspeed0;
-        if (!lv.isAtspnear() && pnear) {
-            generalMsg(lv.getLd(), ChatColor.GOLD, lv.getSafetysystype().toUpperCase() + " " + getLang("p_near"));
+        if (!lv.isAtspNear() && pnear) {
+            generalMsg(lv.getLd(), ChatColor.GOLD, lv.getSafetySysType().toUpperCase() + " " + getLang("p_near"));
         }
-        lv.setAtspnear(pnear);
+        lv.setAtspNear(pnear);
     }
 
-    static void getAllReqdist(utsvehicle lv, double upperSpeed, double lowerSpeed, double[] reqdist, double slopeaccel, @SuppressWarnings("SameParameterValue") double extra) {
+    public static void getAllReqdist(UtsVehicle lv, double upperSpeed, double lowerSpeed, double[] reqdist, double slopeaccel, @SuppressWarnings("SameParameterValue") double extra) {
         for (int a = 0; a <= 9; a++) {
             reqdist[a] = getSingleReqdist(lv, upperSpeed, lowerSpeed, a, slopeaccel, extra);
         }
     }
 
-    static double getSingleReqdist(utsvehicle lv, double upperSpeed, double lowerSpeed, int a, double slopeaccel, double extra) {
+    public static double getSingleReqdist(UtsVehicle lv, double upperSpeed, double lowerSpeed, int a, double slopeaccel, double extra) {
         double decel = lv.getDecel();
-        double ebdecel = lv.getEbdecel();
-        double speeddrop = lv.getSpeeddrop();
-        int[] speedsteps = lv.getSpeedsteps();
+        double ebDecel = lv.getEbDecel();
+        double speedDrop = lv.getSpeedDrop();
+        int[] speedsteps = lv.getSpeedSteps();
         switch (a) {
             case 9:
                 double afterBrakeInitSpeed9 = getSpeedAfterBrakeInit(lv, upperSpeed, lowerSpeed, 9, slopeaccel);
                 double brakeInitDistance9 = getThinkingDistance(lv, upperSpeed, lowerSpeed, 9, slopeaccel, extra);
                 // rate = 7 because no multiplier for avgRangeDecel
-                double afterInitDistance9 = getReqdist(afterBrakeInitSpeed9, lowerSpeed, avgRangeDecel(ebdecel, afterBrakeInitSpeed9, lowerSpeed, 7, speedsteps), slopeaccel, speeddrop);
+                double afterInitDistance9 = getReqdist(afterBrakeInitSpeed9, lowerSpeed, avgRangeDecel(ebDecel, afterBrakeInitSpeed9, lowerSpeed, 7, speedsteps), slopeaccel, speedDrop);
                 return brakeInitDistance9 + afterInitDistance9;
             case 0:
                 // Get speed drop distance
-                return getReqdist(upperSpeed, lowerSpeed, speeddrop, slopeaccel, speeddrop);
+                return getReqdist(upperSpeed, lowerSpeed, speedDrop, slopeaccel, speedDrop);
             default:
                 double afterBrakeInitSpeed = getSpeedAfterBrakeInit(lv, upperSpeed, lowerSpeed, a, slopeaccel);
                 double brakeInitDistance = getThinkingDistance(lv, upperSpeed, lowerSpeed, a, slopeaccel, extra);
-                double afterInitDistance = getReqdist(afterBrakeInitSpeed, lowerSpeed, avgRangeDecel(decel, afterBrakeInitSpeed, lowerSpeed, a + 1, speedsteps), slopeaccel, speeddrop);
+                double afterInitDistance = getReqdist(afterBrakeInitSpeed, lowerSpeed, avgRangeDecel(decel, afterBrakeInitSpeed, lowerSpeed, a + 1, speedsteps), slopeaccel, speedDrop);
                 return brakeInitDistance + afterInitDistance;
         }
     }
 
-    static double getReqdist(double upperSpeed, double lowerSpeed, double decel, double slopeaccel, double speeddrop) {
-        // Does not consider additional decel upslope, does not consider net deceleration smaller than speeddrop
-        return Math.max((Math.pow(upperSpeed, 2) - Math.pow(lowerSpeed, 2)) / (7.2 * Math.max(decel - slopeaccel, speeddrop)), 0);
+    public static double getReqdist(double upperSpeed, double lowerSpeed, double decel, double slopeaccel, double speedDrop) {
+        // Does not consider additional decel upslope, does not consider net deceleration smaller than speedDrop
+        return Math.max((Math.pow(upperSpeed, 2) - Math.pow(lowerSpeed, 2)) / (7.2 * Math.max(decel - slopeaccel, speedDrop)), 0);
     }
 
-    static double getSpeedAfterBrakeInit(utsvehicle lv, double upperSpeed, double lowerSpeed, int targetBrake, double slopeaccel) {
+    public static double getSpeedAfterBrakeInit(UtsVehicle lv, double upperSpeed, double lowerSpeed, int targetBrake, double slopeaccel) {
         // Prediction tested to be
         // down, flat: too LOW, up: too HIGH
         double speed = upperSpeed;
-        double bcp = lv.getBcpressure();
+        double bcp = lv.getBcPressure();
         double bcptarget = getPressureFromBrake(targetBrake);
         if (upperSpeed > lowerSpeed && bcp < bcptarget) {
             AfterBrakeInitResult result = getAfterBrakeInitResult(lv, upperSpeed, slopeaccel, bcp, bcptarget);
@@ -832,12 +835,12 @@ class motion {
         return speed;
     }
 
-    static double getThinkingDistance(utsvehicle lv, double upperSpeed, double lowerSpeed, int targetBrake, double slopeaccel, double extra) {
+    public static double getThinkingDistance(UtsVehicle lv, double upperSpeed, double lowerSpeed, int targetBrake, double slopeaccel, double extra) {
         // Prediction tested to be
         // down, flat: too LONG, up: too SHORT
         // Prevent unable to accel just because near next target, but no need to brake or to neutral
         if (upperSpeed > lowerSpeed) {
-            double bcp = lv.getBcpressure();
+            double bcp = lv.getBcPressure();
             double bcptarget = getPressureFromBrake(targetBrake);
             double sumdist = 0;
             if (bcp < bcptarget) {
@@ -852,45 +855,45 @@ class motion {
         }
     }
 
-    static double getCurrentFromNotch(int a) {
+    public static double getCurrentFromNotch(int a) {
         return a * 480.0 / 9;
     }
 
-    static double getNotchFromCurrent(double current) {
+    public static double getNotchFromCurrent(double current) {
         return current * 9 / 480;
     }
 
-    static double getPressureFromBrake(int b) {
+    public static double getPressureFromBrake(int b) {
         return b * 480.0 / 9;
     }
 
-    static double getBrakeFromPressure(double bcp) {
+    public static double getBrakeFromPressure(double bcp) {
         return bcp * 9 / 480;
     }
 
-    static double div3p6(double d) {
+    public static double div3p6(double d) {
         // km/h to m/s conversion
         return d / 3.6;
     }
 
-    static double getSlopeAccel(Location endpt, Location beginpt) {
+    public static double getSlopeAccel(Location endpt, Location beginpt) {
         double height = beginpt.getY() - endpt.getY();
         double length = distFormula(endpt.getX(), beginpt.getX(), endpt.getZ(), beginpt.getZ());
         return 35.30394 * height / (Math.hypot(height, length)); // 3.6 * gravity
     }
 
-    static double distFormula(double x1, double x2, double z1, double z2) {
+    public static double distFormula(double x1, double x2, double z1, double z2) {
         return Math.hypot(x1 - x2, z1 - z2);
     }
 
-    static double distFormula(Location loc1, Location loc2) {
+    public static double distFormula(Location loc1, Location loc2) {
         return Math.hypot(Math.hypot(loc1.getX() - loc2.getX(), loc1.getY() - loc2.getY()), loc1.getZ() - loc2.getZ());
     }
 
-    static void showStopPos(utsvehicle lv, String stopposeval, int stopdistcm, String shock, int pts) {
-        utsdriver ld = lv.getLd();
+    public static void showStopPos(UtsVehicle lv, String stopposeval, int stopdistcm, String shock, int pts) {
+        UtsDriver ld = lv.getLd();
         // Need to fix stop pos? If no then add points
-        if (!lv.isFixstoppos() && ld != null) {
+        if (!lv.isFixStopPos() && ld != null) {
             String s = " ";
             if (noFreemodeOrATO(ld)) {
                 s = " " + ChatColor.GREEN + "+" + pts + " ";
@@ -900,13 +903,13 @@ class motion {
         }
     }
 
-    static boolean noFreemodeOrATO(utsdriver ld) {
-        return ld == null || !ld.isFreemode() && ld.getLv().getAtodest() == null;
+    public static boolean noFreemodeOrATO(UtsDriver ld) {
+        return ld == null || !ld.isFreemode() && ld.getLv().getAtoDest() == null;
     }
 
-    static double accelSwitch(utsvehicle lv, double speed, int dcurrent) {
+    public static double accelSwitch(UtsVehicle lv, double speed, int dcurrent) {
         double accel = lv.getAccel();
-        int[] speedsteps = lv.getSpeedsteps();
+        int[] speedsteps = lv.getSpeedSteps();
         double retaccel = 0;
         if (dcurrent - 1 >= 0) {
             retaccel = accel * speedsteps[dcurrent] / speedsteps[5] * (1 - 0.5 * speed / speedsteps[5]);
@@ -920,35 +923,35 @@ class motion {
         return retaccel;
     }
 
-    static double decelSwitch(utsvehicle lv, double speed, double slopeaccel) {
+    public static double decelSwitch(UtsVehicle lv, double speed, double slopeaccel) {
         double decel = lv.getDecel();
-        double ebdecel = lv.getEbdecel();
-        double speeddrop = lv.getSpeeddrop();
-        double bcp = lv.getBcpressure();
-        int[] speedsteps = lv.getSpeedsteps();
+        double ebDecel = lv.getEbDecel();
+        double speedDrop = lv.getSpeedDrop();
+        double bcp = lv.getBcPressure();
+        int[] speedsteps = lv.getSpeedSteps();
         double retdecel = 0;
         if (bcp == 0) {
-            retdecel = speeddrop;
+            retdecel = speedDrop;
         } else if (bcp > 0 && bcp < 480) {
             retdecel = globalDecel(decel, speed, getBrakeFromPressure(bcp) + 1, speedsteps);
         } else if (bcp == 480) {
-            if (lv.getAtsforced() != 2 && lv.getSignallimit() != 0) {
-                retdecel = globalDecel(ebdecel, speed, 7, speedsteps);
+            if (lv.getAtsForced() != 2 && lv.getSignalLimit() != 0) {
+                retdecel = globalDecel(ebDecel, speed, 7, speedsteps);
             } else {
                 // SPAD EB on 0 km/h signal
-                lv.setAtsforced(2);
-                retdecel = ebdecel * 45 / 7;
+                lv.setAtsForced(2);
+                retdecel = ebDecel * 45 / 7;
             }
         }
         return retdecel - slopeaccel;
     }
 
-    static double globalDecel(double decel, double speed, double rate, int[] speedsteps) {
+    public static double globalDecel(double decel, double speed, double rate, int[] speedsteps) {
         // (1 / 98) = (1 / 7 / 14)
         return (speed >= speedsteps[0]) ? (decel * rate * (15 - 4 * (speed - speedsteps[0]) / (speedsteps[5] - speedsteps[0])) / 98) : (decel * rate * 15 / 98);
     }
 
-    static double avgRangeDecel(double decel, double upperspd, double lowerspd, double rate, int[] speedsteps) {
+    public static double avgRangeDecel(double decel, double upperspd, double lowerspd, double rate, int[] speedsteps) {
         double alpha = globalDecel(decel, upperspd, rate, speedsteps); // first term of geometric decel sequence, or current decel
         if (upperspd > lowerspd && upperspd > speedsteps[0]) {
             double k = decel * rate / (490 * (speedsteps[5] - speedsteps[0])) + 1; // result of da/dx / 20 + 1, or result of dividing decel of this tick to last tick
@@ -965,34 +968,34 @@ class motion {
         }
     }
 
-    static int minSpeedLimit(utsvehicle lv) {
-        return Math.min(lv.getSpeedlimit(), lv.getSignallimit());
+    public static int minSpeedLimit(UtsVehicle lv) {
+        return Math.min(lv.getSpeedLimit(), lv.getSignalLimit());
     }
 
-    static AfterBrakeInitResult getAfterBrakeInitResult(utsvehicle lv, double upperSpeed, double slopeaccel, double bcp, double bcptarget) {
+    public static AfterBrakeInitResult getAfterBrakeInitResult(UtsVehicle lv, double upperSpeed, double slopeaccel, double bcp, double bcptarget) {
         boolean iseb = getBrakeFromPressure(bcptarget) == 9;
-        double decel = iseb ? lv.getEbdecel() : lv.getDecel();
-        double bcppertick = iseb ? lv.getEbbcppertick() : lv.getBcppertick();
-        double timeleft = (bcptarget - bcp) / bcppertick * ONE_TICK_IN_S;
-        double avgrate = bcp > 0 ? (bcptarget + bcp) * 9 / 960 + 1 : ((bcptarget + bcppertick) * 9 / 960 + 1) * (timeleft - 0.05) / timeleft; // average rate, separate cases for bcp < 0 or not
+        double decel = iseb ? lv.getEbDecel() : lv.getDecel();
+        double bcpPerTick = iseb ? lv.getEbBcpPerTick() : lv.getBcpPerTick();
+        double timeleft = (bcptarget - bcp) / bcpPerTick * ONE_TICK_IN_S;
+        double avgrate = bcp > 0 ? (bcptarget + bcp) * 9 / 960 + 1 : ((bcptarget + bcpPerTick) * 9 / 960 + 1) * (timeleft - 0.05) / timeleft; // average rate, separate cases for bcp < 0 or not
         double estlowerspeed = Math.max(0, upperSpeed - (decel * avgrate / 7 - slopeaccel) * timeleft); // estimated lower speed, rough result only for avgRangeDecel, prevent negative
-        double avgdecel = avgRangeDecel(decel, Math.max(0, upperSpeed + slopeaccel), estlowerspeed, avgrate, lv.getSpeedsteps()) - slopeaccel; // gives better estimation than globalDecel, inaccuracy is negligible?
+        double avgdecel = avgRangeDecel(decel, Math.max(0, upperSpeed + slopeaccel), estlowerspeed, avgrate, lv.getSpeedSteps()) - slopeaccel; // gives better estimation than globalDecel, inaccuracy is negligible?
         // Time in s instead of tick to brake init end, but to prevent over-estimation and negative deceleration values
         double realt = avgdecel > 0 ? Math.min(timeleft, upperSpeed / avgdecel) : timeleft;
         return new AfterBrakeInitResult(avgdecel, realt);
     }
 
-    static Location getCartActualRefPos(MinecartMember<?> mm, boolean flipdir) {
+    public static Location getCartActualRefPos(MinecartMember<?> mm, boolean flipdir) {
         double newx, newy, newz;
         AttachmentModel am = mm.getProperties().getModel();
         Location loc = mm.getEntity().getLocation();
-        double cartlen = am.getCartLength();
+        double cartLen = am.getCartLength();
         // Assuming carts with length within 1 m are minecarts
-        if (cartlen <= 1) {
+        if (cartLen <= 1) {
             return loc;
         } else {
             // 0.5 * cart length * direction flip multiplier
-            double resultmul = 0.5 * cartlen * (flipdir ? -1 : 1);
+            double resultmul = 0.5 * cartLen * (flipdir ? -1 : 1);
             Quaternion ori = mm.getOrientation();
             // Roll is ignored as a cart is considered as a line, not a surface
             double yaw = ori.getYaw();
@@ -1006,7 +1009,7 @@ class motion {
         }
     }
 
-    static HeadAndTailResult getHeadAndTailResult(MinecartGroup mg) {
+    public static HeadAndTailResult getHeadAndTailResult(MinecartGroup mg) {
         // Might be any combination, so all scenarios have to be tested
         // Get longest length to get actual head and tail
         Location retHeadLoc = null;
@@ -1027,16 +1030,16 @@ class motion {
         return new HeadAndTailResult(retHeadLoc, retTailLoc);
     }
 
-    static Location getDriverseatActualPos(utsvehicle lv) {
+    public static Location getDriverSeatActualPos(UtsVehicle lv) {
         // Driver seat may be flipped, therefore must test
         // Get longest length to get actual head and driver seat
         HeadAndTailResult result = getHeadAndTailResult(lv.getTrain());
         // Different reference positions for front and back train directions
-        Location refloc = lv.getTrain().head().equals(lv.getDriverseat()) ? result.tailLoc : result.headLoc;
-        Location retDriverseat = getCartActualRefPos(lv.getDriverseat(), false);
+        Location refloc = lv.getTrain().head().equals(lv.getDriverSeat()) ? result.tailLoc : result.headLoc;
+        Location retDriverseat = getCartActualRefPos(lv.getDriverSeat(), false);
         double length = distFormula(retDriverseat, refloc);
         // Test for flipped case
-        Location testDriverseat = getCartActualRefPos(lv.getDriverseat(), true);
+        Location testDriverseat = getCartActualRefPos(lv.getDriverSeat(), true);
         double testlength = distFormula(testDriverseat, refloc);
         if (testlength > length) {
             retDriverseat = testDriverseat;
@@ -1044,7 +1047,7 @@ class motion {
         return retDriverseat;
     }
 
-    static String add3ZeroPadding(String str) {
+    public static String add3ZeroPadding(String str) {
         int len = str.length();
         String zero = ChatColor.DARK_GRAY + "0";
         StringBuilder newstr = new StringBuilder();
@@ -1056,7 +1059,7 @@ class motion {
         return newstr.toString();
     }
 
-    static class StopPosResult {
+    public static class StopPosResult {
         public final double stopdist;
         public final int stopdistcm;
 
@@ -1066,7 +1069,7 @@ class motion {
         }
     }
 
-    static class AfterBrakeInitResult {
+    public static class AfterBrakeInitResult {
         public final double avgdecel;
         public final double realt;
 
@@ -1076,7 +1079,7 @@ class motion {
         }
     }
 
-    static class HeadAndTailResult {
+    public static class HeadAndTailResult {
         public final Location headLoc;
         public final Location tailLoc;
 

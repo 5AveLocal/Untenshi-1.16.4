@@ -1,4 +1,4 @@
-package me.fiveave.untenshi;
+package me.fiveave.untenshi.audio;
 
 import java.io.File;
 import java.io.IOException;
@@ -8,16 +8,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 
-import static me.fiveave.untenshi.main.errorLog;
-import static me.fiveave.untenshi.main.plugin;
+import static me.fiveave.untenshi.Main.errorLog;
+import static me.fiveave.untenshi.Main.plugin;
 
-public class traindataudio {
+public class TrainDataAudio {
 
-    private static final Map<String, traindataudio> loadedProfiles = new HashMap<>();
+    private static final Map<String, TrainDataAudio> loadedProfiles = new HashMap<>();
     private final String soundPrefix;
     private final Map<String, List<MotorEntry>> tables = new HashMap<>();
 
-    public traindataudio(String folderName, File trainDatFile) throws IOException {
+    public TrainDataAudio(String folderName, File trainDatFile) throws IOException {
         String lowerFolder = folderName.toLowerCase(Locale.ROOT);
         this.soundPrefix = lowerFolder.equals("default")
                 ? "untenshi:train."
@@ -70,7 +70,7 @@ public class traindataudio {
         File rootDat = findTrainDatFile(soundDatDir);
         if (rootDat != null) {
             try {
-                loadedProfiles.put("default", new traindataudio("default", rootDat));
+                loadedProfiles.put("default", new TrainDataAudio("default", rootDat));
             } catch (IOException e) {
                 errorLog(e);
             }
@@ -83,7 +83,7 @@ public class traindataudio {
                 File datFile = findTrainDatFile(dir);
                 if (datFile != null) {
                     try {
-                        loadedProfiles.put(dir.getName(), new traindataudio(dir.getName(), datFile));
+                        loadedProfiles.put(dir.getName(), new TrainDataAudio(dir.getName(), datFile));
                     } catch (IOException e) {
                         errorLog(e);
                     }
@@ -100,7 +100,7 @@ public class traindataudio {
         return null;
     }
 
-    public static traindataudio getProfileByDisplayName(String displayName) {
+    public static TrainDataAudio getProfileByDisplayName(String displayName) {
         String selSoundFolder = "";
         if (displayName != null) {
             for (String folderName : loadedProfiles.keySet()) {
