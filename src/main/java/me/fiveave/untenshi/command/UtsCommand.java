@@ -387,6 +387,7 @@ public class UtsCommand implements CommandExecutor, TabCompleter {
                         signalOrder = new AbstractYaml(plugin, "signalorder.yml");
                         langData = new AbstractYaml(plugin, "lang_" + plugin.getConfig().getString("lang") + ".yml");
                         Main.cacheConfigValues();
+                        Main.clearLangCache();
                         SignCache.clearCaches();
                         SignalSign.clearSignalOrderPtnMap();
                         TrainDataAudio.loadAllProfiles();

@@ -70,6 +70,12 @@ public final class Main extends JavaPlugin implements Listener {
     final DriverMessageSign sign6 = new DriverMessageSign();
     final SignAction[] signs = new SignAction[]{sign1, sign2, sign3, sign4, sign5, sign6};
 
+    public static final HashMap<String, String> langCache = new HashMap<>();
+
+    public static void clearLangCache() {
+        langCache.clear();
+    }
+
     public static void cacheConfigValues() {
         cfgStationSignStop = plugin.getConfig().getBoolean("stationsignstop");
         cfgAllowEbStop = plugin.getConfig().getBoolean("allowebstop");
@@ -77,6 +83,11 @@ public final class Main extends JavaPlugin implements Listener {
     }
 
     public static String getLang(String path) {
+        // Return cached lang string if present
+        String cached = langCache.get(path);
+        if (cached != null) {
+            return cached;
+        }
         String result;
         try {
             result = langData.dataConfig.getString(path);
@@ -86,6 +97,7 @@ public final class Main extends JavaPlugin implements Listener {
         if (result == null || result.equals("null")) {
             result = " (lang not set for " + path + ") ";
         }
+        langCache.put(path, result);
         return result;
     }
 
