@@ -137,22 +137,22 @@ public class UtsVehicle {
         String tDataInfo = "trains." + seltrainname;
         tempaccel = getDoubleIfExists(tDataInfo, ".accel", tempaccel);
         tempdecel = getDoubleIfExists(tDataInfo, ".decel", tempdecel);
-        tempebdecel = getDoubleIfExists(tDataInfo, ".ebDecel", tempebdecel);
-        tempcurrentpertick = getDoubleIfExists(tDataInfo, ".currentPerTick", tempcurrentpertick);
-        tempbcppertick = getDoubleIfExists(tDataInfo, ".bcpPerTick", tempbcppertick);
-        tempebbcppertick = getDoubleIfExists(tDataInfo, ".ebBcpPerTick", tempebbcppertick);
-        tempdooropenspeed = getDoubleIfExists(tDataInfo, ".doorOpenSpeed", tempdooropenspeed);
-        tempdoorclosespeed = getDoubleIfExists(tDataInfo, ".doorCloseSpeed", tempdoorclosespeed);
-        tempstopposoffset = getDoubleIfExists(tDataInfo, ".stopPosOffset", tempstopposoffset);
+        tempebdecel = getDoubleIfExists(tDataInfo, ".ebdecel", tempebdecel);
+        tempcurrentpertick = getDoubleIfExists(tDataInfo, ".currentpertick", tempcurrentpertick);
+        tempbcppertick = getDoubleIfExists(tDataInfo, ".bcppertick", tempbcppertick);
+        tempebbcppertick = getDoubleIfExists(tDataInfo, ".ebbcppertick", tempebbcppertick);
+        tempdooropenspeed = getDoubleIfExists(tDataInfo, ".dooropenspeed", tempdooropenspeed);
+        tempdoorclosespeed = getDoubleIfExists(tDataInfo, ".doorclosespeed", tempdoorclosespeed);
+        tempstopposoffset = getDoubleIfExists(tDataInfo, ".stopposoffset", tempstopposoffset);
         if (trainData.dataConfig.contains(tDataInfo + ".speeds") && trainData.dataConfig.getIntegerList(tDataInfo + ".speeds").size() == 6) {
             for (int i = 0; i < 6; i++) {
                 tempspeedsteps[i] = trainData.dataConfig.getIntegerList(tDataInfo + ".speeds").get(i);
             }
         }
-        if (trainData.dataConfig.contains(tDataInfo + ".twoHandled")) {
-            twoHandled = trainData.dataConfig.getBoolean(tDataInfo + ".twoHandled");
+        if (trainData.dataConfig.contains(tDataInfo + ".twohandled")) {
+            twoHandled = trainData.dataConfig.getBoolean(tDataInfo + ".twohandled");
         } else {
-            trainData.dataConfig.set(tDataInfo + ".twoHandled", false);
+            trainData.dataConfig.set(tDataInfo + ".twohandled", false);
             trainData.save();
         }
         this.setSpeedDrop(plugin.getConfig().getDouble("speeddroprate"));

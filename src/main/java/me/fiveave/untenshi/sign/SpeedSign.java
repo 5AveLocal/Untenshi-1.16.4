@@ -69,7 +69,7 @@ public class SpeedSign extends SignAction {
 
     @Override
     public boolean match(SignActionEvent info) {
-        return info.isType("speedSign");
+        return info.isType("speedsign");
     }
 
     @Override
