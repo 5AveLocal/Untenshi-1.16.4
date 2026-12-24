@@ -15,7 +15,7 @@ import org.bukkit.entity.Player;
 import static java.lang.Integer.parseInt;
 import static me.fiveave.untenshi.Main.*;
 import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
-import static me.fiveave.untenshi.motion.MotionController.minSpeedLimit;
+import static me.fiveave.untenshi.motion.MotionPhysics.minSpeedLimit;
 import static me.fiveave.untenshi.sign.AtoSign.getLocFromString;
 import static me.fiveave.untenshi.sign.SignCache.*;
 

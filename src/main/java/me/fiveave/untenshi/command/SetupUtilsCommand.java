@@ -32,9 +32,9 @@ import static me.fiveave.untenshi.sign.SignCache.isLocOfSign;
 
 public class SetupUtilsCommand implements CommandExecutor, TabCompleter, Listener {
 
-    protected static final HashMap<Player, ArrayList<String>> book1 = new HashMap<>();
-    protected static final HashMap<Player, ArrayList<String>> book2 = new HashMap<>();
-    protected static final HashMap<Player, BookMeta> traceBook = new HashMap<>();
+    private static final HashMap<Player, ArrayList<String>> book1 = new HashMap<>();
+    private static final HashMap<Player, ArrayList<String>> book2 = new HashMap<>();
+    private static final HashMap<Player, BookMeta> traceBook = new HashMap<>();
 
     final List<String> alldirlist = Arrays.asList("b", "backwards", "d", "downwards", "e", "east", "f", "forward",
             "l", "left", "n", "ne", "none", "north", "northeast", "northwest", "nw", "r", "right",

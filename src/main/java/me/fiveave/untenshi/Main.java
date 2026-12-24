@@ -35,7 +35,7 @@ import java.util.logging.Level;
 import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
 import static me.fiveave.untenshi.listener.EventListener.doorControls;
 import static me.fiveave.untenshi.listener.EventListener.toB8;
-import static me.fiveave.untenshi.motion.MotionController.noFreemodeOrATO;
+import static me.fiveave.untenshi.motion.MotionPhysics.noFreemodeOrATO;
 import static me.fiveave.untenshi.sign.SignalSign.resetSignals;
 
 public final class Main extends JavaPlugin implements Listener {

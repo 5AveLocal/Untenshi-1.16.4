@@ -30,7 +30,7 @@ import static me.fiveave.untenshi.Main.*;
 import static me.fiveave.untenshi.audio.Sounds.trainSound;
 import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
 import static me.fiveave.untenshi.driver.UtsDriver.initDriver;
-import static me.fiveave.untenshi.motion.MotionController.noFreemodeOrATO;
+import static me.fiveave.untenshi.motion.MotionPhysics.noFreemodeOrATO;
 
 public class EventListener implements Listener {
 
