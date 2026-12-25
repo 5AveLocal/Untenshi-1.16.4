@@ -208,7 +208,7 @@ public final class Main extends JavaPlugin implements Listener {
         // Reset signals (ilPosOccupied)
         final Location[] locs2 = lv.getIlPosOccupied();
         resetSignals(locs2);
-        vehicle.put(lv.getTrain(), new UtsVehicle(lv.getTrain()));
+        vehicle.remove(lv.getTrain());
     }
 
     public static void errorLog(Exception e) {

@@ -87,7 +87,7 @@ public class SetupUtilsCommand implements CommandExecutor, TabCompleter, Listene
                         Sign sign = getSignFromLoc(block.getLocation());
                         if (sign != null) {
                             switch (sign.getLine(1)) {
-                                case "speedSign":
+                                case "speedsign":
                                     try {
                                         Integer.parseInt(sign.getLine(2));
                                         cu.setSignType("speedSign");

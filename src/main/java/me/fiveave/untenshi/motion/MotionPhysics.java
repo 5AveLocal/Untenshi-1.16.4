@@ -9,7 +9,8 @@ import me.fiveave.untenshi.vehicle.UtsVehicle;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 
-import static me.fiveave.untenshi.Main.*;
+import static me.fiveave.untenshi.Main.ONE_TICK_IN_S;
+import static me.fiveave.untenshi.Main.getLang;
 import static me.fiveave.untenshi.command.UtsCommand.generalMsg;
 
 public class MotionPhysics {

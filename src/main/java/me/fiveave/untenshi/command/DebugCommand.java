@@ -37,10 +37,10 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "signallimit":
                 lv.setSignalLimit(Integer.parseInt(args[3]));
                 break;
-            case "atoSpeed":
+            case "atospeed":
                 lv.setAtoSpeed(Double.parseDouble(args[3]));
                 break;
-            case "atoDest":
+            case "atodest":
                 Location loc1 = new Location(lv.getSavedWorld(), Double.parseDouble(args[3]), Double.parseDouble(args[4]), Double.parseDouble(args[5]));
                 lv.setAtoDest(loc1);
                 break;
@@ -62,34 +62,34 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "lastsisp":
                 lv.setLastSiSp(Integer.parseInt(args[3]));
                 break;
-            case "lastSiSign":
+            case "lastsisign":
                 Location loc3 = new Location(lv.getSavedWorld(), Double.parseDouble(args[3]), Double.parseDouble(args[4]), Double.parseDouble(args[5]));
                 lv.setLastSiSign(loc3);
                 break;
-            case "singlePSp":
+            case "singlepsp":
                 lv.setSinglePSp(Integer.parseInt(args[3]));
                 break;
-            case "singlePSign":
+            case "singlepsign":
                 Location loc6 = new Location(lv.getSavedWorld(), Double.parseDouble(args[3]), Double.parseDouble(args[4]), Double.parseDouble(args[5]));
                 lv.setSinglePSign(loc6);
                 break;
-            case "ilPriority":
+            case "ilpriority":
                 lv.setIlPriority(Integer.parseInt(args[3]));
                 break;
-            case "rsPosList":
-            case "ilPosList":
-            case "ilPosOccupied":
-            case "ilEnterQueueTime":
+            case "rsposlist":
+            case "ilposlist":
+            case "ilposoccupied":
+            case "ilenterqueuetime":
             case "ld":
                 generalMsg(sender, ChatColor.YELLOW, "Option is not available yet.");
                 break;
-            case "atsForced":
+            case "atsforced":
                 lv.setAtsForced(Integer.parseInt(args[3]));
                 break;
-            case "atspPing":
+            case "atspping":
                 lv.setAtspPing(Integer.parseInt(args[3]));
                 break;
-            case "atspNear":
+            case "atspnear":
                 lv.setAtspNear(Boolean.parseBoolean(args[3]));
                 break;
             case "accel":
@@ -98,10 +98,10 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "decel":
                 lv.setDecel(Double.parseDouble(args[3]));
                 break;
-            case "ebDecel":
+            case "ebdecel":
                 lv.setEbDecel(Double.parseDouble(args[3]));
                 break;
-            case "speedDrop":
+            case "speeddrop":
                 lv.setSpeedDrop(Double.parseDouble(args[3]));
                 break;
             case "current":
@@ -110,19 +110,19 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "bcpressure":
                 lv.setBcPressure(Double.parseDouble(args[3]));
                 break;
-            case "currentPerTick":
+            case "currentpertick":
                 lv.setCurrentPerTick(Double.parseDouble(args[3]));
                 break;
-            case "bcpPerTick":
+            case "bcppertick":
                 lv.setBcpPerTick(Double.parseDouble(args[3]));
                 break;
-            case "ebBcpPerTick":
+            case "ebbcppertick":
                 lv.setEbBcpPerTick(Double.parseDouble(args[3]));
                 break;
-            case "doorOpenSpeed":
+            case "dooropenspeed":
                 lv.setDoorOpenSpeed(Double.parseDouble(args[3]));
                 break;
-            case "doorCloseSpeed":
+            case "doorclosespeed":
                 lv.setDoorCloseSpeed(Double.parseDouble(args[3]));
                 break;
             case "reqstopping":
@@ -131,25 +131,25 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "overrun":
                 lv.setOverrun(Boolean.parseBoolean(args[3]));
                 break;
-            case "fixStopPos":
+            case "fixstoppos":
                 lv.setFixStopPos(Boolean.parseBoolean(args[3]));
                 break;
             case "dooropen":
                 lv.setDoorOpen(Integer.parseInt(args[3]));
                 break;
-            case "doorDirOpen":
+            case "doordiropen":
                 lv.setDoorDirOpen(Boolean.parseBoolean(args[3]));
                 break;
-            case "doorConfirm":
+            case "doorconfirm":
                 lv.setDoorConfirm(Boolean.parseBoolean(args[3]));
                 break;
-            case "atoPIsDirect":
+            case "atopisdirect":
                 lv.setAtoPIsDirect(Boolean.parseBoolean(args[3]));
                 break;
-            case "atoForceBrake":
+            case "atoforcebrake":
                 lv.setAtoForceBrake(Boolean.parseBoolean(args[3]));
                 break;
-            case "atoAutoDep":
+            case "atoautodep":
                 lv.setAtoAutoDep(Boolean.parseBoolean(args[3]));
                 break;
             case "stopautoopen":
@@ -182,10 +182,10 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "signallimit":
                 retstr = String.valueOf(lv.getSignalLimit());
                 break;
-            case "atoSpeed":
+            case "atospeed":
                 retstr = String.valueOf(lv.getAtoSpeed());
                 break;
-            case "atoDest":
+            case "atodest":
                 retstr = locToString(lv.getAtoDest());
                 break;
             case "stoppos":
@@ -203,37 +203,37 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "lastsisp":
                 retstr = String.valueOf(lv.getLastSiSp());
                 break;
-            case "lastSiSign":
+            case "lastsisign":
                 retstr = locToString(lv.getLastSiSign());
                 break;
-            case "singlePSp":
+            case "singlepsp":
                 retstr = String.valueOf(lv.getSinglePSp());
                 break;
-            case "singlePSign":
+            case "singlepsign":
                 retstr = locToString(lv.getSinglePSign());
                 break;
-            case "rsPosList":
+            case "rsposlist":
                 retstr = locListToString(lv.getRsPosList());
                 break;
-            case "ilPosList":
+            case "ilposlist":
                 retstr = locListToString(lv.getIlPosList());
                 break;
-            case "ilPosOccupied":
+            case "ilposoccupied":
                 retstr = locListToString(lv.getIlPosOccupied());
                 break;
-            case "ilPriority":
+            case "ilpriority":
                 retstr = String.valueOf(lv.getIlPriority());
                 break;
-            case "ilEnterQueueTime":
+            case "ilenterqueuetime":
                 retstr = String.valueOf(lv.getIlEnterQueueTime());
                 break;
-            case "atsForced":
+            case "atsforced":
                 retstr = String.valueOf(lv.getAtsForced());
                 break;
-            case "atspPing":
+            case "atspping":
                 retstr = String.valueOf(lv.getAtspPing());
                 break;
-            case "atspNear":
+            case "atspnear":
                 retstr = String.valueOf(lv.isAtspNear());
                 break;
             case "ld":
@@ -245,10 +245,10 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "decel":
                 retstr = String.valueOf(lv.getDecel());
                 break;
-            case "ebDecel":
+            case "ebdecel":
                 retstr = String.valueOf(lv.getEbDecel());
                 break;
-            case "speedDrop":
+            case "speeddrop":
                 retstr = String.valueOf(lv.getSpeedDrop());
                 break;
             case "current":
@@ -257,19 +257,19 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "bcpressure":
                 retstr = String.valueOf(lv.getBcPressure());
                 break;
-            case "currentPerTick":
+            case "currentpertick":
                 retstr = String.valueOf(lv.getCurrentPerTick());
                 break;
-            case "bcpPerTick":
+            case "bcppertick":
                 retstr = String.valueOf(lv.getBcpPerTick());
                 break;
-            case "ebBcpPerTick":
+            case "ebbcppertick":
                 retstr = String.valueOf(lv.getEbBcpPerTick());
                 break;
-            case "doorOpenSpeed":
+            case "dooropenspeed":
                 retstr = String.valueOf(lv.getDoorOpenSpeed());
                 break;
-            case "doorCloseSpeed":
+            case "doorclosespeed":
                 retstr = String.valueOf(lv.getDoorCloseSpeed());
                 break;
             case "reqstopping":
@@ -278,25 +278,25 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
             case "overrun":
                 retstr = String.valueOf(lv.isOverrun());
                 break;
-            case "fixStopPos":
+            case "fixstoppos":
                 retstr = String.valueOf(lv.isFixStopPos());
                 break;
             case "dooropen":
                 retstr = String.valueOf(lv.getDoorOpen());
                 break;
-            case "doorDirOpen":
+            case "doordiropen":
                 retstr = String.valueOf(lv.isDoorDirOpen());
                 break;
-            case "doorConfirm":
+            case "doorconfirm":
                 retstr = String.valueOf(lv.isDoorConfirm());
                 break;
-            case "atoPIsDirect":
+            case "atopisdirect":
                 retstr = String.valueOf(lv.isAtoPIsDirect());
                 break;
-            case "atoForceBrake":
+            case "atoforcebrake":
                 retstr = String.valueOf(lv.isAtoForceBrake());
                 break;
-            case "atoAutoDep":
+            case "atoautodep":
                 retstr = String.valueOf(lv.isAtoAutoDep());
                 break;
             case "stopautoopen":
@@ -391,7 +391,7 @@ public class DebugCommand implements CommandExecutor, TabCompleter {
                 ta.addAll(Arrays.asList("get", "set"));
                 break;
             case 3:
-                ta.addAll(Arrays.asList("speed", "mascon", "brake", "speedlimit", "signallimit", "atoSpeed", "atoDest", "stoppos", "stopoutput", "lastspsp", "lastspsign", "lastsisp", "lastSiSign", "singlePSp", "singlePSign", "rsPosList", "ilPosList", "ilPosOccupied", "ilPriority", "ilEnterQueueTime", "atsForced", "atspPing", "atspNear", "ld", "accel", "decel", "ebDecel", "speedDrop", "current", "bcpressure", "currentPerTick", "bcpPerTick", "ebBcpPerTick", "doorOpenSpeed", "doorCloseSpeed", "reqstopping", "overrun", "fixStopPos", "dooropen", "doorDirOpen", "doorConfirm", "atoPIsDirect", "atoForceBrake", "atoAutoDep", "stopautoopen", "stopmargin"));
+                ta.addAll(Arrays.asList("speed", "mascon", "brake", "speedlimit", "signallimit", "atospeed", "atodest", "stoppos", "stopoutput", "lastspsp", "lastspsign", "lastsisp", "lastsisign", "singlepsp", "singlepsign", "rsposlist", "ilposlist", "ilposoccupied", "ilpriority", "ilenterqueuetime", "atsforced", "atspping", "atspnear", "ld", "accel", "decel", "ebdecel", "speeddrop", "current", "bcpressure", "currentpertick", "bcppertick", "ebbcppertick", "dooropenspeed", "doorclosespeed", "reqstopping", "overrun", "fixstoppos", "dooropen", "doordiropen", "doorconfirm", "atopisdirect", "atoforcebrake", "atoautodep", "stopautoopen", "stopmargin"));
                 break;
         }
         ta.forEach(a -> {
